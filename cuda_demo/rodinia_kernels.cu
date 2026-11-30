@@ -31,9 +31,29 @@ __device__ __attribute__((always_inline)) unsigned int __rv_tid_x() {
     asm("mov.u32 %0, %%tid.x;" : "=r"(r));
     return r;
 }
+__device__ __attribute__((always_inline)) unsigned int __rv_tid_y() {
+    unsigned int r;
+    asm("mov.u32 %0, %%tid.y;" : "=r"(r));
+    return r;
+}
+__device__ __attribute__((always_inline)) unsigned int __rv_tid_z() {
+    unsigned int r;
+    asm("mov.u32 %0, %%tid.z;" : "=r"(r));
+    return r;
+}
 __device__ __attribute__((always_inline)) unsigned int __rv_ctaid_x() {
     unsigned int r;
     asm("mov.u32 %0, %%ctaid.x;" : "=r"(r));
+    return r;
+}
+__device__ __attribute__((always_inline)) unsigned int __rv_ctaid_y() {
+    unsigned int r;
+    asm("mov.u32 %0, %%ctaid.y;" : "=r"(r));
+    return r;
+}
+__device__ __attribute__((always_inline)) unsigned int __rv_ctaid_z() {
+    unsigned int r;
+    asm("mov.u32 %0, %%ctaid.z;" : "=r"(r));
     return r;
 }
 __device__ __attribute__((always_inline)) unsigned int __rv_ntid_x() {
@@ -41,10 +61,26 @@ __device__ __attribute__((always_inline)) unsigned int __rv_ntid_x() {
     asm("mov.u32 %0, %%ntid.x;" : "=r"(r));
     return r;
 }
+__device__ __attribute__((always_inline)) unsigned int __rv_ntid_y() {
+    unsigned int r;
+    asm("mov.u32 %0, %%ntid.y;" : "=r"(r));
+    return r;
+}
+__device__ __attribute__((always_inline)) unsigned int __rv_ntid_z() {
+    unsigned int r;
+    asm("mov.u32 %0, %%ntid.z;" : "=r"(r));
+    return r;
+}
 #else
 inline unsigned int __rv_tid_x()   { return 0; }
+inline unsigned int __rv_tid_y()   { return 0; }
+inline unsigned int __rv_tid_z()   { return 0; }
 inline unsigned int __rv_ctaid_x() { return 0; }
+inline unsigned int __rv_ctaid_y() { return 0; }
+inline unsigned int __rv_ctaid_z() { return 0; }
 inline unsigned int __rv_ntid_x()  { return 16; }
+inline unsigned int __rv_ntid_y()  { return 1; }
+inline unsigned int __rv_ntid_z()  { return 1; }
 #endif
 
 // ----------------------------------------------------------------------------

@@ -232,6 +232,7 @@ module modular_multi_core_tb;
     reg [31:0] sentinel_prog [0:5];
     reg [31:0] stencil_prog [0:18];
     reg [31:0] xorshift_prog [0:25];
+    reg [31:0] rv32im_prog [0:13];
     reg [31:0] hash_val, exp_val;
 
     initial begin
@@ -297,6 +298,22 @@ module modular_multi_core_tb;
         xorshift_prog[23] = 32'h04000893;
         xorshift_prog[24] = 32'hfb154ee3;
         xorshift_prog[25] = 32'h0000302b;
+
+        // 14-instruction 16-thread RV32M (MUL, DIVU, REMU) + SW.COND program:
+        rv32im_prog[0]  = 32'h600000b7; // LUI  x1, 0x60000
+        rv32im_prog[1]  = 32'h00718213; // ADDI x4, x3, 7
+        rv32im_prog[2]  = 32'h01d00293; // ADDI x5, x0, 29
+        rv32im_prog[3]  = 32'h02520333; // MUL  x6, x4, x5
+        rv32im_prog[4]  = 32'h00500393; // ADDI x7, x0, 5
+        rv32im_prog[5]  = 32'h02735433; // DIVU x8, x6, x7
+        rv32im_prog[6]  = 32'h027374b3; // REMU x9, x6, x7
+        rv32im_prog[7]  = 32'h00940533; // ADD  x10, x8, x9
+        rv32im_prog[8]  = 32'h0011f593; // ANDI x11, x3, 1
+        rv32im_prog[9]  = 32'h00219613; // SLLI x12, x3, 2
+        rv32im_prog[10] = 32'h00c08633; // ADD  x12, x1, x12
+        rv32im_prog[11] = 32'h02c586b3; // MUL  x13, x11, x12
+        rv32im_prog[12] = 32'h00a6a02b; // SW.COND x10, 0(x13)
+        rv32im_prog[13] = 32'h0000302b; // HALT
 
         repeat (10) @(negedge clk);
         rstn = 1'b1;
@@ -567,6 +584,60 @@ module modular_multi_core_tb;
         end
         write_csr(32'h020, 32'hF, 2'b00);
         $display("TEST4_64ELEM_XORSHIFT32_HASH_PASS: cycles=%0d ticks=%0d fetches=%0d requests=%0d total_retired=752",
+                 cycles, ticks, fetches, requests);
+
+        // ====================================================================
+        // TEST 5: 16-Thread RV32M (MUL, DIVU, REMU) + SW.COND across 4 CUs
+        // ====================================================================
+        write_csr(32'h014, (32'd12 << 16) | 32'd5, 2'b00); // COMMAND = SOFTRESET (seq 12)
+        read_csr(32'h00c, 2'b00);
+        if (value !== 32'd0) $fatal(1, "Test 5 STATUS not cleared after SOFTRESET: %h", value);
+
+        for (tid = 0; tid < 16; tid = tid + 1) begin
+            ddr_mem[tid] = 32'h77770000 | tid;
+        end
+
+        // Load 14-word RV32M + SW.COND program
+        write_csr(32'h11c, 32'd0, 2'b00); // Loader BEGIN
+        for (i = 0; i < 14; i = i + 1) begin
+            write_csr(32'h110, i * 4, 2'b00);
+            write_csr(32'h114, rv32im_prog[i], 2'b00);
+            write_csr(32'h11c, 32'd1, 2'b00); // Loader WRITE
+        end
+        write_csr(32'h110, 32'd0, 2'b00);
+        write_csr(32'h118, 32'd14, 2'b00);
+        write_csr(32'h11c, 32'd2, 2'b00); // Loader COMMIT
+
+        write_csr(32'h050, 32'd0, 2'b00); // CFG_AUTOSEED base=0
+        write_csr(32'h010, 32'd1, 2'b00);
+        write_csr(32'h024, 32'd0, 2'b00);
+        write_csr(32'h028, 32'd0, 2'b00);
+        write_csr(32'h02c, 32'h000FFFFF, 2'b00);
+        write_csr(32'h01c, 32'd15, 2'b00);
+        write_csr(32'h014, (32'd13 << 16) | 32'd1, 2'b00); // COMMAND = START (seq 13)
+
+        wait (irq && cu_done == 4'hF);
+        read_csr(32'h00c, 2'b00);
+        if (value[0] !== 1'b0 || value[1] !== 1'b1 || value[11:8] !== 4'hF || value[15:12] !== 4'h0)
+            $fatal(1, "Test 5 final STATUS mismatch: %h", value);
+
+        for (cu = 0; cu < 4; cu = cu + 1) begin
+            read_csr(32'h070 + cu * 4, 2'b00);
+            if (value !== 32'd14)
+                $fatal(1, "Test 5 CU%0d retired=%0d expected 14", cu, value);
+        end
+        write_csr(32'h014, (32'd14 << 16) | 32'd6, 2'b00); // COMMAND = SNAPSHOT (seq 14)
+        read_csr(32'h030, 2'b00);
+        if (value !== 32'd56)
+            $fatal(1, "Test 5 SNAP_LO=%0d expected 56", value);
+
+        for (tid = 0; tid < 16; tid = tid + 1) begin
+            exp_val = (tid & 1) ? (((tid + 7) * 29) / 5 + ((tid + 7) * 29) % 5) : (32'h77770000 | tid);
+            if (ddr_mem[tid] !== exp_val)
+                $fatal(1, "Test 5 DDR[%0d]=%h expected %h", tid, ddr_mem[tid], exp_val);
+        end
+        write_csr(32'h020, 32'hF, 2'b00);
+        $display("TEST5_16THREAD_RV32IM_SWCOND_PASS: cycles=%0d ticks=%0d fetches=%0d requests=%0d total_retired=56",
                  cycles, ticks, fetches, requests);
 
         test_pass = 1'b1;

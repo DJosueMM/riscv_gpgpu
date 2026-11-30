@@ -108,6 +108,32 @@ Verified end-to-end on the exact 4-CU RTL (`modular_multi_kv260_wrapper` + `modu
 | `grid_2d_8x8_wavefront` | `2` hops | `4` launches (`2` $\times$ K1 + `2` $\times$ K2) | `2,856` | `702` | `16 / 64` | `{0: 8, 1: 8}` | `768` (`0` mismatches) | **PASS** |
 | **Total BFS Campaign** | **`13` hops** | **`26` Kria launches** | **`18,564` warp insts (`74,256` lane ops)** | **`4,535` polls** | **4 Topologies** | **Full Frontier Convergence (`mask == 0`)** | **`4,992` words (`0` mismatches)** | **PASS** |
 
+### RV32IM + `SW.COND` + 1024-Word Program Store Architecture Upgrade on Physical Kria KV260 (`kria-84`) — PASS
+
+- Date: 2026-11-30 15:25 UTC
+- Branch: `feat/arch-roadmap-rv32im`
+- Hardware & Compiler Upgrades:
+  - **P1**: Per-CU Program Store expanded $4\times$ from `256` words (`1 KB`) to `1,024` words (`4 KB`, byte PC `0x000..0xFFC`).
+  - **P2**: Native synthesizable `RV32M` integer multiply/divide/remainder (`MUL`, `MULH`, `MULHSU`, `MULHU`, `DIV`, `DIVU`, `REM`, `REMU`, opcode `0x33`, `funct7 = 0x01`) across all 4 SIMD lanes per CU.
+  - **P3**: Custom opcode `0x2B` (`SW.COND rs2, imm(rs1)`, `funct3 = 0x2`) predicated conditional lane store (`mem_mask[l] = (rs1[l] != 0)`), eliminating read-modify-write memory races for inactive SIMD lanes.
+  - **P7**: Host CUDA-to-RV32IM compiler ([scripts/compile_cuda_to_rv32.py](../../scripts/compile_cuda_to_rv32.py)) extended with `--march rv32im`, PTX `cvt.*` integer casts, sub-word global loads (`ld.global.u8/s8/u16/s16`), and 2D/3D grid/block indexing (`tid.y/z`, `ctaid.y/z`, `ntid.y/z`).
+- Bitstream: `modular_multi_kv260.bit.bin`
+- Bitstream SHA-256: `c51ae7fa3bfd74082b2c8e8b0c070a8ef092a6b417725de8da67d45341f4680a`
+- Launcher SHA-256 (`modular_cuda_launch_aarch64`): `53fd00a86b8e99ff852a7e828014a6c66dd008f9be7fc914ccb6f7611244f72c`
+- Vivado Implementation Summary (`xck26-sfvc784-2LV-c`, 100 MHz):
+  - `WNS = +0.127 ns`, `WHS = +0.010 ns`, `40,455 / 40,455` nets routed, `0` routing errors, `0` DRC errors, `0` blackboxes
+  - Utilization: `21,111` CLB LUTs (`18.03%`), `22,773` CLB Registers (`9.72%`), `28` RAMB36 (`19.44%`), `4` DSP48E2 (`0.32%`)
+- Captured Physical Artifact: [docs/verification/rv32im_4cu_kria_2026-11-30.json](rv32im_4cu_kria_2026-11-30.json)
+- Regression Status: All **24** CUDA kernels (`4` Demo + `16` Rodinia + `4` RV32IM/`SW.COND`) passed on physical Kria KV260 silicon with **`0` DDR mismatches**.
+
+| # | RV32IM / `SW.COND` Benchmark | CUDA Kernel ([cuda_demo/rv32im_kernels.cu](../../cuda_demo/rv32im_kernels.cu)) | Features Exercised | Compiled RV32IM Words | Retired / CU | Total Retired (4 CUs) | Physical Kria Polls | Verified DDR Regions / Words | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | **Sub-Word Dot-Product GEMV** | `rv32im_int32_gemv_row` | `MUL`, `ld.global.s8/u8`, `cvt.s32.s16` | `66` words | `264` (`66` $\times$ 4 blocks) | `1,056` | `299` | `1` region / `64` words (`0` mismatches) | **PASS** |
+| 2 | **True 3D Euclidean $L_2^2$ kNN** | `rv32im_euclidean_knn_3d` | `MUL` (`dx*dx + dy*dy + dz*dz`) | `39` words | `156` (`39` $\times$ 4 blocks) | `624` | `175` | `1` region / `64` words (`0` mismatches) | **PASS** |
+| 3 | **Signed/Unsigned Div/Rem + Hash Mix** | `rv32im_hash_divrem_mix` | `DIV`, `DIVU`, `REM`, `REMU`, `MUL` | `65` words | `260` (`65` $\times$ 4 blocks) | `1,040` | `274` | `5` regions / `320` words (`0` mismatches) | **PASS** |
+| 4 | **Predicated Multi-Edge BFS Push** | `rv32im_bfs_predicated_push` | Custom `SW.COND` (`0x2B`), `MUL` | `93` words | `372` (`93` $\times$ 4 blocks) | `1,488` | `289` | `3` regions / `192` words (`0` mismatches) | **PASS** |
+| **Total** | **All 4 RV32IM + `SW.COND` Kernels** | **`263` words** | **`P1 + P2 + P3 + P7`** | **`263` words** | **`1,052` / CU** | **`4,208` warp insts (`16,832` lane ops)** | **`1,037` polls** | **`10` regions / `640` words (`0` mismatches)** | **PASS** |
+
 ---
 
 ## Historical Legacy Deployment Report — 2026-09-06

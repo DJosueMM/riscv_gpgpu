@@ -5,7 +5,7 @@
 // Instantiates modular_axil_bridge, modular_host_backend, modular_multi_core_adapter,
 // shared modular_program_store, and modular_axi_memory.
 module modular_multi_core_top #(
-    parameter integer PROGRAM_WORDS = 256,
+    parameter integer PROGRAM_WORDS = 1024,
     parameter [31:0] BASE_PC = 32'h00000000,
     parameter [63:0] MEMORY_BASE_ADDR = 64'h0000000000000000,
     parameter [63:0] MEMORY_LIMIT_ADDR = 64'h00000000ffffffff

@@ -19,6 +19,7 @@ template<unsigned LANES> struct CoreExecuteStage : CoreFetchStage {
 };
 template<unsigned LANES> struct CoreResultStage {
     bool valid = false, writeback = false, memory = false, store = false, halt = false;
+    ap_uint<LANES> mem_mask = 0;
     ap_uint<5> rd = 0;
     ap_uint<32> pc = 0, next_pc = 0;
     ap_uint<32> value[LANES] = {}, address[LANES] = {};
@@ -102,21 +103,32 @@ template<unsigned LANES> inline unsigned coreNextLane(ap_uint<LANES> mask, unsig
 }
 inline ap_uint<32> coreImmediate(ap_uint<32> instruction) {
 #pragma HLS INLINE
-    const unsigned w = instruction.to_uint(), op = w & 127;
+    const unsigned op = instruction.range(6, 0).to_uint();
     ap_uint<32> imm = 0;
-    if (op == 0x37 || op == 0x17) imm = w & 0xfffff000u;
-    else if (op == 0x23) {
-        ap_uint<12> v = ((w >> 25) << 5) | ((w >> 7) & 31);
+    if (op == 0x37 || op == 0x17) {
+        imm.range(31, 12) = instruction.range(31, 12);
+    } else if (op == 0x23 || op == 0x2b) {
+        ap_uint<12> v = 0;
+        v.range(11, 5) = instruction.range(31, 25);
+        v.range(4, 0) = instruction.range(11, 7);
         imm = ap_int<32>(ap_int<12>(v));
     } else if (op == 0x63) {
-        ap_uint<13> v = ((w >> 31) << 12) | (((w >> 7) & 1) << 11) |
-                           (((w >> 25) & 63) << 5) | (((w >> 8) & 15) << 1);
+        ap_uint<13> v = 0;
+        v[12] = instruction[31];
+        v[11] = instruction[7];
+        v.range(10, 5) = instruction.range(30, 25);
+        v.range(4, 1) = instruction.range(11, 8);
         imm = ap_int<32>(ap_int<13>(v));
     } else if (op == 0x6f) {
-        ap_uint<21> v = ((w >> 31) << 20) | (((w >> 12) & 255) << 12) |
-                           (((w >> 20) & 1) << 11) | (((w >> 21) & 1023) << 1);
+        ap_uint<21> v = 0;
+        v[20] = instruction[31];
+        v.range(19, 12) = instruction.range(19, 12);
+        v[11] = instruction[20];
+        v.range(10, 1) = instruction.range(30, 21);
         imm = ap_int<32>(ap_int<21>(v));
-    } else imm = ap_int<32>(ap_int<12>(instruction.range(31, 20)));
+    } else if (op == 0x13 || op == 0x03 || op == 0x67) {
+        imm = ap_int<32>(ap_int<12>(instruction.range(31, 20)));
+    }
     return imm;
 }
 // Each invocation exposes PRE-transition state and then commits next state.
@@ -190,6 +202,7 @@ template<unsigned LANES> inline CoreOutputs coreTick(const CoreState<LANES>& sta
                 m.valid = true; m.pc = ex.pc; m.next_pc = ex.pc + 4;
                 m.rd = (w >> 7) & 31; m.writeback = false;
                 m.memory = false; m.store = false; m.halt = w == 0x302bu;
+                m.mem_mask = 0;
                 bool legal = m.halt, alignment = false, divergent = false, target_set = false;
                 ap_uint<32> common_target = ex.pc + 4;
                 for (unsigned l = 0; l < LANES; ++l) {
@@ -202,19 +215,66 @@ template<unsigned LANES> inline CoreOutputs coreTick(const CoreState<LANES>& sta
                         if (op == 0x37 || op == 0x17) {
                             lane_legal = true; m.writeback = true;
                             value = op == 0x37 ? imm : ap_uint<32>(ex.pc + imm);
+                        } else if (op == 0x33 && f7 == 1) {
+                            lane_legal = true; m.writeback = true;
+                            const bool a_neg = a[31] != 0, b_neg = b[31] != 0;
+                            const bool signed_m = (f3 == 1 || f3 == 2 || f3 == 4 || f3 == 6);
+                            const bool signed_b = (f3 == 1 || f3 == 4 || f3 == 6);
+                            const ap_uint<32> m_a = (signed_m && a_neg) ? ap_uint<32>(0u - a) : a;
+                            const ap_uint<32> m_b = (signed_b && b_neg) ? ap_uint<32>(0u - b) : b;
+                            const bool neg_prod = (f3 == 1 && (a_neg ^ b_neg)) || (f3 == 2 && a_neg);
+                            const ap_uint<64> prod_mag = ap_uint<64>(m_a) * ap_uint<64>(m_b);
+                            const ap_uint<64> prod = neg_prod ? ap_uint<64>(0ULL - prod_mag) : prod_mag;
+                            ap_uint<32> q_mag = 0, r_mag = 0;
+                            if (f3 >= 4) {
+                                for (int bit = 31; bit >= 0; --bit) {
+#pragma HLS PIPELINE II=1
+                                    ap_uint<33> rem_shift = (ap_uint<33>(r_mag) << 1) | ap_uint<33>(m_a[bit]);
+                                    if (rem_shift >= ap_uint<33>(m_b)) {
+                                        r_mag = ap_uint<32>(rem_shift - ap_uint<33>(m_b));
+                                        q_mag[bit] = 1;
+                                    } else {
+                                        r_mag = ap_uint<32>(rem_shift);
+                                    }
+                                }
+                            }
+                            switch (f3) {
+                            case 0: value = prod_mag.range(31, 0); break; // MUL
+                            case 1:
+                            case 2:
+                            case 3: value = prod.range(63, 32); break; // MULH / MULHSU / MULHU
+                            case 4: // DIV
+                                if (b == 0) value = 0xffffffffu;
+                                else if (a == 0x80000000u && b == 0xffffffffu) value = 0x80000000u;
+                                else value = (a_neg ^ b_neg) ? ap_uint<32>(0u - q_mag) : q_mag;
+                                break;
+                            case 5: // DIVU
+                                value = b == 0 ? ap_uint<32>(0xffffffffu) : q_mag;
+                                break;
+                            case 6: // REM
+                                if (b == 0) value = a;
+                                else if (a == 0x80000000u && b == 0xffffffffu) value = 0;
+                                else value = a_neg ? ap_uint<32>(0u - r_mag) : r_mag;
+                                break;
+                            case 7: // REMU
+                                value = b == 0 ? a : r_mag;
+                                break;
+                            }
                         } else if (op == 0x13 || op == 0x33) {
                             m.writeback = true;
                             lane_legal = op == 0x13 || f7 == 0 ||
                                          (f7 == 32 && (f3 == 0 || f3 == 5));
                             const unsigned shamt = rhs.range(4, 0).to_uint();
+                            const bool a_lt_s_rhs = (a[31] != rhs[31]) ? (a[31] != 0) : (a < rhs);
+                            const ap_uint<32> sra_mask = shamt == 0 ? ap_uint<32>(0) : ap_uint<32>(0xffffffffu << (32 - shamt));
                             switch (f3) {
                             case 0: value = op == 0x33 && f7 == 32 ? ap_uint<32>(a - rhs) : ap_uint<32>(a + rhs); break;
                             case 1: value = a << shamt; if (f7 != 0) lane_legal = false; break;
-                            case 2: value = ap_int<32>(a) < ap_int<32>(rhs); break;
-                            case 3: value = a < rhs; break;
+                            case 2: value = a_lt_s_rhs ? ap_uint<32>(1) : ap_uint<32>(0); break;
+                            case 3: value = a < rhs ? ap_uint<32>(1) : ap_uint<32>(0); break;
                             case 4: value = a ^ rhs; break;
                             case 5:
-                                value = f7 == 32 ? ap_uint<32>(ap_int<32>(a) >> shamt) : ap_uint<32>(a >> shamt);
+                                value = (f7 == 32 && a[31] != 0) ? ap_uint<32>((a >> shamt) | sra_mask) : ap_uint<32>(a >> shamt);
                                 if (f7 != 0 && f7 != 32) lane_legal = false;
                                 break;
                             case 6: value = a | rhs; break;
@@ -223,15 +283,25 @@ template<unsigned LANES> inline CoreOutputs coreTick(const CoreState<LANES>& sta
                         } else if (op == 0x03 || op == 0x23) {
                             lane_legal = f3 == 2; m.memory = true;
                             m.store = op == 0x23; m.writeback = !m.store;
+                            m.mem_mask[l] = 1;
                             m.address[l] = a + imm; value = b;
                             if (m.address[l].range(1, 0) != 0) alignment = true;
+                        } else if (op == 0x2b && f3 == 2) {
+                            lane_legal = true; m.store = true; m.writeback = false;
+                            value = b;
+                            if (a != 0) {
+                                m.memory = true; m.mem_mask[l] = 1;
+                                m.address[l] = a + imm;
+                                if (m.address[l].range(1, 0) != 0) alignment = true;
+                            }
                         } else if (op == 0x63) {
                             bool taken = false; lane_legal = true;
+                            const bool a_lt_s_b = (a[31] != b[31]) ? (a[31] != 0) : (a < b);
                             switch (f3) {
                             case 0: taken = a == b; break;
                             case 1: taken = a != b; break;
-                            case 4: taken = ap_int<32>(a) < ap_int<32>(b); break;
-                            case 5: taken = ap_int<32>(a) >= ap_int<32>(b); break;
+                            case 4: taken = a_lt_s_b; break;
+                            case 5: taken = !a_lt_s_b; break;
                             case 6: taken = a < b; break;
                             case 7: taken = a >= b; break;
                             default: lane_legal = false; break;
@@ -250,7 +320,7 @@ template<unsigned LANES> inline CoreOutputs coreTick(const CoreState<LANES>& sta
                 }
                 m.next_pc = common_target;
                 next.ex_stage.valid = false;
-                next.lane = coreNextLane<LANES>(state.mask, 0);
+                next.lane = coreNextLane<LANES>(m.memory ? m.mem_mask : state.mask, 0);
                 next.waiting_response = false; next.bad_transaction = false;
                 if (!legal) coreStop(next, CORE_ILLEGAL);
                 else if (alignment) coreStop(next, CORE_ALIGNMENT);
@@ -290,7 +360,8 @@ template<unsigned LANES> inline CoreOutputs coreTick(const CoreState<LANES>& sta
                                     next.memory_fault = response.fault; coreStop(next, CORE_MEMORY);
                                 } else {
                                     if (!m.store) next.mem_stage.value[lane] = response.data;
-                                    const unsigned following = coreNextLane<LANES>(state.mask, lane + 1);
+                                    const ap_uint<LANES> active_mem_mask = m.mem_mask != 0 ? m.mem_mask : state.mask;
+                                    const unsigned following = coreNextLane<LANES>(active_mem_mask, lane + 1);
                                     if (following == LANES) {
                                         next.wb_stage = next.mem_stage;
                                         next.mem_stage.valid = false;

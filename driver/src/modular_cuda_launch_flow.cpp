@@ -116,7 +116,7 @@ void issueCommand(Guard& g, std::uint16_t seq, std::uint8_t opcode) {
 }
 
 void loadProgram(Guard& g, const std::vector<std::uint32_t>& prog) {
-    if (prog.empty() || prog.size() > 256 || prog.back() != 0x0000302bu)
+    if (prog.empty() || prog.size() > 1024 || prog.back() != 0x0000302bu)
         throw Stop{"invalid_program_image"};
     g.write32(control_base + 0x11c, 0); // BEGIN
     if ((g.read32(control_base + 0x104) & 1u) != 0)
@@ -281,9 +281,9 @@ LaunchSpec parseSpecFile(const std::string& path) {
         }
     }
 
-    if (spec.program_words.empty() || spec.program_words.size() > 256 ||
+    if (spec.program_words.empty() || spec.program_words.size() > 1024 ||
         spec.program_words.back() != 0x0000302bu) {
-        throw std::invalid_argument("PROGRAM must contain 1..256 words ending in HALT (0x0000302b)");
+        throw std::invalid_argument("PROGRAM must contain 1..1024 words ending in HALT (0x0000302b)");
     }
     validateDdrRange(spec.param_base, spec.param_words.size());
     if (spec.thread_Group_bases.empty())
@@ -302,7 +302,7 @@ Result run(const LaunchSpec& spec, std::uint32_t poll_budget, const modular_sent
     try {
         if (!poll_budget || poll_budget > modular_runtime::Runtime::max_poll_budget)
             throw Stop{"invalid_poll_budget"};
-        if (spec.program_words.empty() || spec.program_words.size() > 256 ||
+        if (spec.program_words.empty() || spec.program_words.size() > 1024 ||
             spec.program_words.back() != 0x0000302bu) {
             throw Stop{"invalid_program_image"};
         }

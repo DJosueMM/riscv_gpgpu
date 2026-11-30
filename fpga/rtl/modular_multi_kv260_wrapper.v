@@ -137,7 +137,7 @@ module modular_multi_kv260_wrapper (
         {16'h0000, s_axi_araddr[15:0]} : {16'hffff, s_axi_araddr[15:0]};
 
     modular_multi_core_top #(
-        .PROGRAM_WORDS(256), .BASE_PC(32'h00000000),
+        .PROGRAM_WORDS(1024), .BASE_PC(32'h00000000),
         .MEMORY_BASE_ADDR(64'h0000000060000000),
         .MEMORY_LIMIT_ADDR(64'h0000000063ffffff)
     ) shell (

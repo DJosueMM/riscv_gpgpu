@@ -47,7 +47,7 @@ from typing import Dict, List, Optional, Sequence, Set, Tuple
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_HEADER_DIR = ROOT / "tests" / "compiler" / "modular_cuda"
 DEFAULT_PARAM_BASE = 0x60000300
-MAX_PROGRAM_WORDS = 256
+MAX_PROGRAM_WORDS = 1024
 HALT_INSTRUCTION = 0x0000302B
 
 CLANG_CANDIDATES = (
@@ -91,10 +91,10 @@ ENTRY_HEADER_RE = re.compile(
     r"(?:\.visible\s+)?\.entry\s+([A-Za-z_.$][\w.$]*)\s*\("
 )
 PARAM_DECL_RE = re.compile(
-    r"^\.param\s+\.(u32|b32|s32)(?:\s+\.ptr)?(?:\s+\.align\s+\d+)?\s+([A-Za-z_.$][\w.$]*)\s*,?$"
+    r"^\.param\s+\.(u8|s8|b8|u16|s16|b16|u32|b32|s32)(?:\s+\.ptr)?(?:\s+\.align\s+\d+)?\s+([A-Za-z_.$][\w.$]*)\s*,?$"
 )
 REG_DECL_RE = re.compile(
-    r"^\.reg\s+\.(pred|b32|u32|s32)\s+%([A-Za-z_]\w*)<(\d+)>;$"
+    r"^\.reg\s+\.(pred|b8|u8|s8|b16|u16|s16|b32|u32|s32)\s+%([A-Za-z_]\w*)<(\d+)>;$"
 )
 LABEL_RE = re.compile(r"^([A-Za-z0-9_.$]+):$")
 MEM_OPERAND_RE = re.compile(
@@ -413,6 +413,8 @@ def stmt_defs_uses(stmt: PtxStmt) -> Tuple[Set[str], Set[str]]:
         dst = ops[0]
         if dst.startswith("%"):
             defs.add(dst)
+            if stmt.pred:
+                uses.add(dst)
         for tok in ops[1:]:
             for m in VREG_TOKEN_RE.findall(tok):
                 if m not in ("%tid", "%ctaid", "%ntid"):
@@ -527,13 +529,59 @@ def sanitize_label(label: str, kernel_name: str) -> str:
     return cleaned
 
 
+def emit_const_mul(dst_rv: str, src_rv: str, imm: int) -> Optional[List[str]]:
+    """Try to synthesize dst = src * imm using <= 4 shift/add/sub RV32I instructions."""
+    s_imm = to_s32(imm)
+    abs_imm = abs(s_imm)
+    if abs_imm == 0:
+        return [f"  addi {dst_rv}, x0, 0"]
+    if abs_imm == 1:
+        if s_imm > 0:
+            return [] if dst_rv == src_rv else [f"  addi {dst_rv}, {src_rv}, 0"]
+        return [f"  sub {dst_rv}, x0, {src_rv}"]
+    if (abs_imm & (abs_imm - 1)) == 0:
+        sh = abs_imm.bit_length() - 1
+        insns = [f"  slli {dst_rv}, {src_rv}, {sh}"]
+        if s_imm < 0:
+            insns.append(f"  sub {dst_rv}, x0, {dst_rv}")
+        return insns
+    # Check 2^a + 2^b or 2^a - 2^b
+    sh = abs_imm.bit_length() - 1
+    rem_add = abs_imm - (1 << sh)
+    if rem_add > 0 and (rem_add & (rem_add - 1)) == 0:
+        sh2 = rem_add.bit_length() - 1
+        insns = [f"  slli x31, {src_rv}, {sh}"]
+        if sh2 == 0:
+            insns.append(f"  add {dst_rv}, x31, {src_rv}")
+        else:
+            insns.extend([f"  slli {dst_rv}, {src_rv}, {sh2}", f"  add {dst_rv}, x31, {dst_rv}"])
+        if s_imm < 0:
+            insns.append(f"  sub {dst_rv}, x0, {dst_rv}")
+        return insns
+    rem_sub = (1 << (sh + 1)) - abs_imm
+    if rem_sub > 0 and (rem_sub & (rem_sub - 1)) == 0 and (sh + 1) < 32:
+        sh2 = rem_sub.bit_length() - 1
+        insns = [f"  slli x31, {src_rv}, {sh + 1}"]
+        if sh2 == 0:
+            insns.append(f"  sub {dst_rv}, x31, {src_rv}")
+        else:
+            insns.extend([f"  slli {dst_rv}, {src_rv}, {sh2}", f"  sub {dst_rv}, x31, {dst_rv}"])
+        if s_imm < 0:
+            insns.append(f"  sub {dst_rv}, x0, {dst_rv}")
+        return insns
+    return None
+
+
 def lower_kernel_to_rv32_asm(
     kernel: ParsedKernel,
     param_base: int = DEFAULT_PARAM_BASE,
     block_dim_x: int = 16,
     grid_block_id: int = 0,
+    march: str = "rv32i",
 ) -> Tuple[str, Dict[str, str], Dict[str, object]]:
-    """Lower a parsed PTX32 kernel to RV32I assembly."""
+    """Lower a parsed PTX32 kernel to RV32I or RV32IM assembly."""
+    if march not in ("rv32i", "rv32im"):
+        raise LoweringError(f"Unsupported march {march!r} (expected 'rv32i' or 'rv32im')")
     vreg_to_rv, _ = allocate_registers(kernel)
     param_by_name: Dict[str, KernelParam] = {p.name: p for p in kernel.params}
     special_const_origin: Dict[str, str] = {}
@@ -566,13 +614,85 @@ def lower_kernel_to_rv32_asm(
         op = st.op
         ops = st.operands
 
+        # 0. Predicated non-branch instructions (@%p / @!%p)
         if st.pred and op not in ("bra", "bra.uni"):
+            p_rv = vreg_to_rv[st.pred]
+            # 0a. Predicated store: @%p / @!%p st.global.{b32,u32,s32} [base+off], val
+            #     Lowered using custom SW.COND (.insn r 0x2b, 2, 0, x0, x31, val_rv)
+            #     where x31 holds the effective address when predicate is active, or 0
+            #     when predicate is inactive (lane store becomes a hardware no-op).
+            if op in ("st.global.b32", "st.global.u32", "st.global.s32") and len(ops) == 2:
+                base_v, offset = parse_mem_operand(ops[0])
+                base_rv = vreg_to_rv[base_v]
+                val_tok = ops[1]
+                if not val_tok.startswith("%") and parse_int_literal(val_tok) != 0:
+                    raise LoweringError(
+                        f"Predicated store with non-zero immediate value at line {st.line_no} requires register operand"
+                    )
+                val_rv = vreg_to_rv[val_tok] if val_tok.startswith("%") else "x0"
+
+                if offset == 0:
+                    # Synthesize full 32-bit predicate mask in x31:
+                    # For @%p : x31 = (p != 0) ? 0xFFFFFFFF : 0
+                    # For @!%p: x31 = (p == 0) ? 0xFFFFFFFF : 0
+                    asm.append(f"  addi x31, {p_rv}, -1")
+                    if not st.pred_neg:
+                        asm.append("  xori x31, x31, -1")
+                    asm.append(f"  and x31, x31, {base_rv}")
+                    asm.append(f"  .insn r 0x2b, 2, 0, x0, x31, {val_rv}")
+                    continue
+                elif march == "rv32im" and -2048 <= offset <= 2047 and not st.pred_neg:
+                    asm.append(f"  addi x31, {base_rv}, {offset}")
+                    asm.append(f"  mul x31, x31, {p_rv}")
+                    asm.append(f"  .insn r 0x2b, 2, 0, x0, x31, {val_rv}")
+                    continue
+
+            # 0b. Predicated mov.{u32,b32,s32} %dst, %src_or_imm -> selp-style conditional move
+            if op in ("mov.u32", "mov.b32", "mov.s32") and len(ops) == 2:
+                dst_rv = vreg_to_rv[ops[0]]
+                src_tok = ops[1]
+                special_const_origin.pop(ops[0], None)
+                asm.append(f"  addi x31, {p_rv}, -1")
+                if not st.pred_neg:
+                    asm.append("  xori x31, x31, -1")
+                if src_tok.startswith("%"):
+                    src_rv = vreg_to_rv[src_tok]
+                    asm.append(f"  xor {dst_rv}, {src_rv}, {dst_rv}")
+                    asm.append(f"  xori x31, x31, -1")
+                    asm.append(f"  and x31, {dst_rv}, x31")
+                    asm.append(f"  xor {dst_rv}, {src_rv}, x31")
+                    continue
+                else:
+                    imm = to_s32(parse_int_literal(src_tok))
+                    if -2048 <= imm <= 2047:
+                        asm.append(f"  xori x31, x31, -1")
+                        asm.append(f"  and {dst_rv}, {dst_rv}, x31")
+                        asm.append(f"  addi x31, {p_rv}, -1")
+                        if not st.pred_neg:
+                            asm.append("  xori x31, x31, -1")
+                        asm.append(f"  andi x31, x31, {imm}")
+                        asm.append(f"  or {dst_rv}, {dst_rv}, x31")
+                        continue
+
+            # 0c. Predicated ret (@%p ret / @!%p ret) when uniform across warp
+            if op == "ret":
+                skip_lbl = f".L_{kernel.name}_pred_ret_{st.line_no}"
+                b_op = "bne" if st.pred_neg else "beq"
+                asm.append(f"  {b_op} {p_rv}, x0, {skip_lbl}")
+                asm.append(f"  .word 0x{HALT_INSTRUCTION:08x}")
+                asm.append(f"{skip_lbl}:")
+                continue
+
             raise LoweringError(
                 f"Predicated non-branch instruction {st.raw!r} at line {st.line_no} is not supported"
             )
 
-        # 1. ld.param.{b32,u32,s32}
-        if op in ("ld.param.b32", "ld.param.u32", "ld.param.s32"):
+        # 1. ld.param.{b8,u8,s8,b16,u16,s16,b32,u32,s32}
+        if op in (
+            "ld.param.b8", "ld.param.u8", "ld.param.s8",
+            "ld.param.b16", "ld.param.u16", "ld.param.s16",
+            "ld.param.b32", "ld.param.u32", "ld.param.s32",
+        ):
             if len(ops) != 2:
                 raise LoweringError(f"Invalid {op} at line {st.line_no}: {st.raw!r}")
             dst_v = ops[0]
@@ -582,20 +702,61 @@ def lower_kernel_to_rv32_asm(
             param = param_by_name[base_name]
             dst_rv = vreg_to_rv[dst_v]
             asm.append(f"  lw {dst_rv}, {param.offset_bytes}(x4)")
+            if op.endswith(".u8") or op.endswith(".b8"):
+                asm.append(f"  andi {dst_rv}, {dst_rv}, 255")
+            elif op.endswith(".s8"):
+                asm.append(f"  slli {dst_rv}, {dst_rv}, 24")
+                asm.append(f"  srai {dst_rv}, {dst_rv}, 24")
+            elif op.endswith(".u16") or op.endswith(".b16"):
+                asm.append(f"  slli {dst_rv}, {dst_rv}, 16")
+                asm.append(f"  srli {dst_rv}, {dst_rv}, 16")
+            elif op.endswith(".s16"):
+                asm.append(f"  slli {dst_rv}, {dst_rv}, 16")
+                asm.append(f"  srai {dst_rv}, {dst_rv}, 16")
             special_const_origin.pop(dst_v, None)
             continue
 
-        # 2. cvta.to.global.u32 / mov.{u32,b32,s32}
-        if op in ("cvta.to.global.u32", "mov.u32", "mov.b32", "mov.s32"):
+        # 2. cvta.to.global.u32 / cvta.global.u32 / mov.{u16,b16,s16,u32,b32,s32} / cvt.{u32,s32}.{u8,s8,u16,s16,u32,s32}
+        if op in (
+            "cvta.to.global.u32",
+            "cvta.global.u32",
+            "mov.u16", "mov.b16", "mov.s16",
+            "mov.u32", "mov.b32", "mov.s32",
+        ) or op.startswith("cvt."):
             if len(ops) != 2:
                 raise LoweringError(f"Invalid {op} at line {st.line_no}: {st.raw!r}")
             dst_v, src_tok = ops[0], ops[1]
             dst_rv = vreg_to_rv[dst_v]
             special_const_origin.pop(dst_v, None)
 
+            if op.startswith("cvt."):
+                src_rv = vreg_to_rv[src_tok] if src_tok.startswith("%") else None
+                if src_rv is None:
+                    asm.extend(emit_li(dst_rv, parse_int_literal(src_tok)))
+                    src_rv = dst_rv
+                if op.endswith(".u8") or op.endswith(".b8"):
+                    asm.append(f"  andi {dst_rv}, {src_rv}, 255")
+                elif op.endswith(".s8"):
+                    asm.append(f"  slli {dst_rv}, {src_rv}, 24")
+                    asm.append(f"  srai {dst_rv}, {dst_rv}, 24")
+                elif op.endswith(".u16") or op.endswith(".b16"):
+                    asm.append(f"  slli {dst_rv}, {src_rv}, 16")
+                    asm.append(f"  srli {dst_rv}, {dst_rv}, 16")
+                elif op.endswith(".s16"):
+                    asm.append(f"  slli {dst_rv}, {src_rv}, 16")
+                    asm.append(f"  srai {dst_rv}, {dst_rv}, 16")
+                else:
+                    if dst_rv != src_rv:
+                        asm.append(f"  addi {dst_rv}, {src_rv}, 0")
+                continue
+
             if src_tok == "%tid.x":
                 asm.append(f"  addi {dst_rv}, x3, 0")
                 special_const_origin[dst_v] = "tid.x"
+            elif src_tok in ("%tid.y", "%tid.z", "%ctaid.y", "%ctaid.z"):
+                asm.append(f"  addi {dst_rv}, x0, 0")
+            elif src_tok in ("%ntid.y", "%ntid.z", "%nctaid.x", "%nctaid.y", "%nctaid.z"):
+                asm.append(f"  addi {dst_rv}, x0, 1")
             elif src_tok == "%ctaid.x":
                 asm.extend(emit_li(dst_rv, grid_block_id))
                 special_const_origin[dst_v] = "ctaid.x"
@@ -640,72 +801,93 @@ def lower_kernel_to_rv32_asm(
             if not b_tok.startswith("%") and c_rv is not None:
                 imm = to_s32(parse_int_literal(b_tok))
                 a_rv = vreg_to_rv[a_tok]
-                abs_imm = abs(imm)
-                if abs_imm == 0:
-                    if dst_rv != c_rv:
-                        asm.append(f"  addi {dst_rv}, {c_rv}, 0")
-                    continue
-                if (abs_imm & (abs_imm - 1)) == 0:
-                    sh = abs_imm.bit_length() - 1
-                    asm.append(f"  slli x31, {a_rv}, {sh}")
-                    if imm > 0:
+                mul_seq = emit_const_mul("x31", a_rv, abs(imm))
+                if mul_seq is not None:
+                    if imm == 0:
+                        if dst_rv != c_rv:
+                            asm.append(f"  addi {dst_rv}, {c_rv}, 0")
+                    elif imm > 0:
+                        asm.extend(mul_seq)
                         asm.append(f"  add {dst_rv}, {c_rv}, x31")
                     else:
+                        asm.extend(mul_seq)
                         asm.append(f"  sub {dst_rv}, {c_rv}, x31")
                     continue
-                # Decompose abs_imm = (1 << sh) + rem where rem is a power of 2
-                sh = abs_imm.bit_length() - 1
-                rem = abs_imm - (1 << sh)
-                if rem > 0 and (rem & (rem - 1)) == 0:
-                    sh2 = rem.bit_length() - 1
-                    asm.append(f"  slli x31, {a_rv}, {sh}")
-                    if sh2 == 0:
-                        asm.append(f"  add x31, x31, {a_rv}")
-                    else:
-                        for _ in range(1 << sh2):
-                            asm.append(f"  add x31, x31, {a_rv}")
-                    if imm > 0:
-                        asm.append(f"  add {dst_rv}, {c_rv}, x31")
-                    else:
-                        asm.append(f"  sub {dst_rv}, {c_rv}, x31")
+                if march == "rv32im":
+                    asm.extend(emit_li("x31", imm))
+                    asm.append(f"  mul x31, {a_rv}, x31")
+                    asm.append(f"  add {dst_rv}, {c_rv}, x31")
                     continue
+
+            # Idiom C: general %a * %b + %c (or %a * %b + imm) on RV32IM
+            if march == "rv32im" and a_tok.startswith("%") and b_tok.startswith("%"):
+                a_rv = vreg_to_rv[a_tok]
+                b_rv = vreg_to_rv[b_tok]
+                if c_rv is not None:
+                    asm.append(f"  mul x31, {a_rv}, {b_rv}")
+                    asm.append(f"  add {dst_rv}, x31, {c_rv}")
+                else:
+                    c_imm = to_s32(parse_int_literal(c_tok))
+                    asm.append(f"  mul {dst_rv}, {a_rv}, {b_rv}")
+                    if -2048 <= c_imm <= 2047:
+                        if c_imm != 0:
+                            asm.append(f"  addi {dst_rv}, {dst_rv}, {c_imm}")
+                    else:
+                        asm.extend(emit_li("x31", c_imm))
+                        asm.append(f"  add {dst_rv}, {dst_rv}, x31")
+                continue
 
             raise LoweringError(
-                f"Unsupported non-constant-scale {op} at line {st.line_no}: {st.raw!r}"
+                f"Unsupported non-constant-scale {op} at line {st.line_no} for {march}: {st.raw!r}"
             )
 
-        # 4. mul.lo.{s32,u32} by power-of-2 or shift-add immediate
-        if op in ("mul.lo.s32", "mul.lo.u32", "mul.wide.s32", "mul.wide.u32"):
-            if len(ops) != 3 or ops[2].startswith("%"):
-                raise LoweringError(f"Unsupported non-constant {op} at line {st.line_no}: {st.raw!r}")
+        # 4. mul.lo.{s32,u32}, mul.hi.{s32,u32}, div.{s32,u32}, rem.{s32,u32}
+        if op in (
+            "mul.lo.s32", "mul.lo.u32", "mul.wide.s32", "mul.wide.u32",
+            "mul.hi.s32", "mul.hi.u32",
+            "div.s32", "div.u32", "rem.s32", "rem.u32",
+        ):
+            if len(ops) != 3:
+                raise LoweringError(f"Invalid {op} at line {st.line_no}: {st.raw!r}")
             dst_rv = vreg_to_rv[ops[0]]
-            src_rv = vreg_to_rv[ops[1]]
-            imm = to_s32(parse_int_literal(ops[2]))
-            abs_imm = abs(imm)
-            if abs_imm == 0:
-                asm.append(f"  addi {dst_rv}, x0, 0")
-                continue
-            if (abs_imm & (abs_imm - 1)) == 0:
-                sh = abs_imm.bit_length() - 1
-                asm.append(f"  slli {dst_rv}, {src_rv}, {sh}")
-                if imm < 0:
-                    asm.append(f"  sub {dst_rv}, x0, {dst_rv}")
-                continue
-            sh = abs_imm.bit_length() - 1
-            rem = abs_imm - (1 << sh)
-            if rem > 0 and (rem & (rem - 1)) == 0:
-                sh2 = rem.bit_length() - 1
-                asm.append(f"  slli x31, {src_rv}, {sh}")
-                if sh2 == 0:
-                    asm.append(f"  add {dst_rv}, x31, {src_rv}")
-                else:
-                    for _ in range(1 << sh2):
-                        asm.append(f"  add x31, x31, {src_rv}")
-                    asm.append(f"  addi {dst_rv}, x31, 0")
-                if imm < 0:
-                    asm.append(f"  sub {dst_rv}, x0, {dst_rv}")
-                continue
-            raise LoweringError(f"Multiplier {imm} in {st.raw!r} requires non-RV32I M-extension")
+            src1_rv = vreg_to_rv[ops[1]]
+            op2_tok = ops[2]
+
+            if op in ("mul.lo.s32", "mul.lo.u32", "mul.wide.s32", "mul.wide.u32") and not op2_tok.startswith("%"):
+                imm = to_s32(parse_int_literal(op2_tok))
+                mul_seq = emit_const_mul(dst_rv, src1_rv, imm)
+                if mul_seq is not None:
+                    asm.extend(mul_seq)
+                    continue
+                if march == "rv32im":
+                    asm.extend(emit_li("x31", imm))
+                    asm.append(f"  mul {dst_rv}, {src1_rv}, x31")
+                    continue
+                raise LoweringError(f"Multiplier {imm} in {st.raw!r} requires --march rv32im")
+
+            if march != "rv32im":
+                raise LoweringError(f"{op} at line {st.line_no} ({st.raw!r}) requires --march rv32im")
+
+            if op2_tok.startswith("%"):
+                src2_rv = vreg_to_rv[op2_tok]
+            else:
+                asm.extend(emit_li("x31", parse_int_literal(op2_tok)))
+                src2_rv = "x31"
+
+            rv_m_op = {
+                "mul.lo.s32": "mul",
+                "mul.lo.u32": "mul",
+                "mul.wide.s32": "mul",
+                "mul.wide.u32": "mul",
+                "mul.hi.s32": "mulh",
+                "mul.hi.u32": "mulhu",
+                "div.s32": "div",
+                "div.u32": "divu",
+                "rem.s32": "rem",
+                "rem.u32": "remu",
+            }[op]
+            asm.append(f"  {rv_m_op} {dst_rv}, {src1_rv}, {src2_rv}")
+            continue
 
         # 5. Binary arithmetic / bitwise / shifts / predicate logic
         if op in (
@@ -941,8 +1123,12 @@ def lower_kernel_to_rv32_asm(
                 raise LoweringError(f"Unsupported setp comparison {cmp_op!r} at line {st.line_no}")
             continue
 
-        # 9. ld.global.{b32,u32,s32} (including .nc)
+        # 9. ld.global.{b8,u8,s8,b16,u16,s16,b32,u32,s32} (including .nc)
         if op in (
+            "ld.global.b8", "ld.global.u8", "ld.global.s8",
+            "ld.global.nc.b8", "ld.global.nc.u8", "ld.global.nc.s8",
+            "ld.global.b16", "ld.global.u16", "ld.global.s16",
+            "ld.global.nc.b16", "ld.global.nc.u16", "ld.global.nc.s16",
             "ld.global.b32", "ld.global.u32", "ld.global.s32",
             "ld.global.nc.b32", "ld.global.nc.u32", "ld.global.nc.s32",
         ):
@@ -957,6 +1143,17 @@ def lower_kernel_to_rv32_asm(
                 asm.extend(emit_li("x31", offset))
                 asm.append(f"  add x31, {base_rv}, x31")
                 asm.append(f"  lw {dst_rv}, 0(x31)")
+            if op.endswith(".u8") or op.endswith(".b8"):
+                asm.append(f"  andi {dst_rv}, {dst_rv}, 255")
+            elif op.endswith(".s8"):
+                asm.append(f"  slli {dst_rv}, {dst_rv}, 24")
+                asm.append(f"  srai {dst_rv}, {dst_rv}, 24")
+            elif op.endswith(".u16") or op.endswith(".b16"):
+                asm.append(f"  slli {dst_rv}, {dst_rv}, 16")
+                asm.append(f"  srli {dst_rv}, {dst_rv}, 16")
+            elif op.endswith(".s16"):
+                asm.append(f"  slli {dst_rv}, {dst_rv}, 16")
+                asm.append(f"  srai {dst_rv}, {dst_rv}, 16")
             continue
 
         # 10. st.global.{b32,u32,s32}
@@ -1009,6 +1206,7 @@ def lower_kernel_to_rv32_asm(
     asm_text = "\n".join(asm) + "\n"
     meta = {
         "kernel_name": kernel.name,
+        "march": march,
         "parameter_base": f"0x{param_base:08x}",
         "block_dim_x": block_dim_x,
         "grid_block_id": grid_block_id,
@@ -1034,6 +1232,7 @@ def assemble_and_extract_words(
     hex_path: Path,
     clang_bin: str,
     lld_bin: str,
+    march: str = "rv32i",
 ) -> List[int]:
     with tempfile.TemporaryDirectory(prefix="cuda_rv32_") as tmp_s:
         tmp = Path(tmp_s)
@@ -1044,7 +1243,7 @@ def assemble_and_extract_words(
         asm_cmd = [
             clang_bin,
             "--target=riscv32-unknown-elf",
-            "-march=rv32i",
+            f"-march={march}",
             "-mabi=ilp32",
             "-mno-relax",
             "-x",
@@ -1088,7 +1287,9 @@ def assemble_and_extract_words(
     if not words:
         raise LoweringError("Assembled ELF contains zero instructions")
     if len(words) > MAX_PROGRAM_WORDS:
-        raise LoweringError(f"Kernel instruction count {len(words)} exceeds 256-word program store capacity")
+        raise LoweringError(
+            f"Kernel instruction count {len(words)} exceeds {MAX_PROGRAM_WORDS}-word program store capacity"
+        )
     if words[-1] != HALT_INSTRUCTION:
         raise LoweringError(f"Final instruction 0x{words[-1]:08x} is not HALT (0x{HALT_INSTRUCTION:08x})")
 
@@ -1106,6 +1307,7 @@ def compile_cuda_or_ptx_to_rv32(
     param_base: int = DEFAULT_PARAM_BASE,
     block_dim_x: int = 16,
     grid_block_id: int = 0,
+    march: str = "rv32i",
     clang_bin: Optional[str] = None,
     lld_bin: Optional[str] = None,
 ) -> Dict[str, object]:
@@ -1156,6 +1358,7 @@ def compile_cuda_or_ptx_to_rv32(
         param_base=param_base,
         block_dim_x=block_dim_x,
         grid_block_id=grid_block_id,
+        march=march,
     )
 
     asm_path = out_dir / f"{selected_name}.s"
@@ -1164,7 +1367,7 @@ def compile_cuda_or_ptx_to_rv32(
     json_path = out_dir / f"{selected_name}.json"
 
     asm_path.write_text(asm_text, encoding="utf-8")
-    words = assemble_and_extract_words(asm_path, elf_path, hex_path, clang, lld)
+    words = assemble_and_extract_words(asm_path, elf_path, hex_path, clang, lld, march=march)
 
     result = {
         **meta,
@@ -1195,6 +1398,7 @@ def compile_all_kernels(
     param_base: int = DEFAULT_PARAM_BASE,
     block_dim_x: int = 16,
     grid_block_id: int = 0,
+    march: str = "rv32i",
     clang_bin: Optional[str] = None,
     lld_bin: Optional[str] = None,
 ) -> List[Dict[str, object]]:
@@ -1229,6 +1433,7 @@ def compile_all_kernels(
             param_base=param_base,
             block_dim_x=block_dim_x,
             grid_block_id=grid_block_id,
+            march=march,
             clang_bin=clang_bin,
             lld_bin=lld_bin,
         )
@@ -1237,13 +1442,14 @@ def compile_all_kernels(
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Compile CUDA (.cu) or PTX32 (.ptx) to 4-CU RV32I machine code")
+    parser = argparse.ArgumentParser(description="Compile CUDA (.cu) or PTX32 (.ptx) to 4-CU RV32I/RV32IM machine code")
     parser.add_argument("input", type=Path, help="Input .cu or .ptx file")
     parser.add_argument("--kernel", type=str, default=None, help="Kernel .entry name (defaults to first entry)")
     parser.add_argument("-o", "--out-dir", type=Path, required=True, help="Output directory for .ptx/.s/.elf/.hex/.json")
     parser.add_argument("--param-base", type=lambda s: int(s, 0), default=DEFAULT_PARAM_BASE, help="DDR parameter block base address")
     parser.add_argument("--block-dim-x", type=int, default=16, help="Threads per block (default: 16 for 4 CUs x 4 lanes)")
     parser.add_argument("--grid-block-id", type=int, default=0, help="Static blockIdx.x value when CFG_AUTOSEED is not overridden")
+    parser.add_argument("--march", choices=("rv32i", "rv32im"), default="rv32i", help="Target ISA (default: rv32i; use rv32im for native hardware MUL/DIV/REM)")
     parser.add_argument("--list-kernels", action="store_true", help="List available kernels in the input and exit")
     args = parser.parse_args(argv)
 
@@ -1276,6 +1482,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             param_base=args.param_base,
             block_dim_x=args.block_dim_x,
             grid_block_id=args.grid_block_id,
+            march=args.march,
         )
         print(
             json.dumps(

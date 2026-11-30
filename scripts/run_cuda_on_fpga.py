@@ -129,6 +129,40 @@ def run_4cu_rv32_simulator(
                             wb = (v1 << shamt) & 0xFFFFFFFF
                         elif funct3 == 5:
                             wb = ((s_v1 >> shamt) & 0xFFFFFFFF) if funct7 == 0x20 else (v1 >> shamt)
+                    elif opcode == 0x33 and funct7 == 1:  # RV32M
+                        write_rd = True
+                        if funct3 == 0:  # MUL
+                            wb = (v1 * v2) & 0xFFFFFFFF
+                        elif funct3 == 1:  # MULH
+                            wb = ((s_v1 * s_v2) >> 32) & 0xFFFFFFFF
+                        elif funct3 == 2:  # MULHSU
+                            wb = ((s_v1 * v2) >> 32) & 0xFFFFFFFF
+                        elif funct3 == 3:  # MULHU
+                            wb = ((v1 * v2) >> 32) & 0xFFFFFFFF
+                        elif funct3 == 4:  # DIV
+                            if v2 == 0:
+                                wb = 0xFFFFFFFF
+                            elif v1 == 0x80000000 and v2 == 0xFFFFFFFF:
+                                wb = 0x80000000
+                            else:
+                                q = abs(s_v1) // abs(s_v2)
+                                if (s_v1 < 0) ^ (s_v2 < 0):
+                                    q = -q
+                                wb = q & 0xFFFFFFFF
+                        elif funct3 == 5:  # DIVU
+                            wb = 0xFFFFFFFF if v2 == 0 else ((v1 // v2) & 0xFFFFFFFF)
+                        elif funct3 == 6:  # REM
+                            if v2 == 0:
+                                wb = v1 & 0xFFFFFFFF
+                            elif v1 == 0x80000000 and v2 == 0xFFFFFFFF:
+                                wb = 0
+                            else:
+                                r = abs(s_v1) % abs(s_v2)
+                                if s_v1 < 0:
+                                    r = -r
+                                wb = r & 0xFFFFFFFF
+                        elif funct3 == 7:  # REMU
+                            wb = (v1 & 0xFFFFFFFF) if v2 == 0 else ((v1 % v2) & 0xFFFFFFFF)
                     elif opcode == 0x33:  # OP
                         write_rd = True
                         sh = v2 & 0x1F
@@ -158,6 +192,9 @@ def run_4cu_rv32_simulator(
                         imm = sign_extend(imm12, 12)
                         addr = (v1 + imm) & 0xFFFFFFFF
                         ddr[addr] = v2 & 0xFFFFFFFF
+                    elif opcode == 0x2B and funct3 == 2:  # SW.COND (predicated per-lane store)
+                        if v1 != 0:
+                            ddr[v1 & 0xFFFFFFFF] = v2 & 0xFFFFFFFF
                     elif opcode == 0x63:  # BRANCH
                         if lane == 0:
                             b12 = (insn >> 31) & 1
@@ -892,6 +929,205 @@ def build_demo_workload(kernel_name: str, n: int = 64) -> Tuple[
         reads = [("LavaMD_ForceOut", fout_addr, n, exp)]
         return param_base, params, writes, reads, [0]
 
+    # ── RV32IM + SW.COND + Sub-Word Benchmark Suite Workloads ────────────────
+    if kernel_name == "rv32im_int32_gemv_row":
+        # 4-tap dense integer matrix-vector dot-product with signed 16-bit alpha_s16
+        a0_addr   = 0x60000400
+        x0_addr   = 0x60000600
+        a1_addr   = 0x60000800
+        x1_addr   = 0x60000A00
+        a2_addr   = 0x60000C00
+        x2_addr   = 0x60000E00
+        a3_addr   = 0x60001000
+        x3_addr   = 0x60001200
+        bias_addr = 0x60001400
+        yout_addr = 0x60001600
+        alpha_s16 = -3
+
+        a0   = [((i * 7) - 90) for i in range(n)]
+        x0   = [((i % 13) - 6) for i in range(n)]
+        a1   = [((i * 11) % 53) - 26 for i in range(n)]
+        x1   = [((i * 5) % 17) - 8 for i in range(n)]
+        a2   = [((i * 19) % 61) - 30 for i in range(n)]
+        x2   = [((i * 3) % 19) - 9 for i in range(n)]
+        a3   = [((i * 23) % 47) - 23 for i in range(n)]
+        x3   = [((i * 9) % 21) - 10 for i in range(n)]
+        bias = [(500 - i * 13) for i in range(n)]
+
+        exp_y = []
+        for i in range(n):
+            dot = a0[i] * x0[i] + a1[i] * x1[i] + a2[i] * x2[i] + a3[i] * x3[i]
+            res = dot * alpha_s16 + bias[i]
+            exp_y.append(res & 0xFFFFFFFF)
+
+        params = [
+            a0_addr, x0_addr, a1_addr, x1_addr,
+            a2_addr, x2_addr, a3_addr, x3_addr,
+            bias_addr, yout_addr,
+            alpha_s16 & 0xFFFF, n,
+        ]
+        writes = [
+            (a0_addr,   [x & 0xFFFFFFFF for x in a0]),
+            (x0_addr,   [x & 0xFFFFFFFF for x in x0]),
+            (a1_addr,   [x & 0xFFFFFFFF for x in a1]),
+            (x1_addr,   [x & 0xFFFFFFFF for x in x1]),
+            (a2_addr,   [x & 0xFFFFFFFF for x in a2]),
+            (x2_addr,   [x & 0xFFFFFFFF for x in x2]),
+            (a3_addr,   [x & 0xFFFFFFFF for x in a3]),
+            (x3_addr,   [x & 0xFFFFFFFF for x in x3]),
+            (bias_addr, [x & 0xFFFFFFFF for x in bias]),
+        ]
+        reads = [("GEMV_YOut", yout_addr, n, exp_y)]
+        thread_bases = list(range(0, n, 16))
+        return param_base, params, writes, reads, thread_bases
+
+    if kernel_name == "rv32im_euclidean_knn_3d":
+        # True 3D Euclidean squared distance: dx*dx + dy*dy + dz*dz
+        px_addr    = 0x60000400
+        py_addr    = 0x60000600
+        pz_addr    = 0x60000800
+        dist2_addr = 0x60000A00
+        qx, qy, qz = 42, -17, 29
+
+        px = [((i * 19) % 120) - 35 for i in range(n)]
+        py = [((i * 23) % 110) - 55 for i in range(n)]
+        pz = [((i * 31) % 100) - 25 for i in range(n)]
+        exp_d2 = []
+        for i in range(n):
+            dx = px[i] - qx
+            dy = py[i] - qy
+            dz = pz[i] - qz
+            exp_d2.append((dx * dx + dy * dy + dz * dz) & 0xFFFFFFFF)
+
+        params = [
+            px_addr, py_addr, pz_addr, dist2_addr,
+            qx & 0xFFFFFFFF, qy & 0xFFFFFFFF, qz & 0xFFFFFFFF, n,
+        ]
+        writes = [
+            (px_addr, [x & 0xFFFFFFFF for x in px]),
+            (py_addr, [x & 0xFFFFFFFF for x in py]),
+            (pz_addr, [x & 0xFFFFFFFF for x in pz]),
+        ]
+        reads = [("KNN3D_Dist2", dist2_addr, n, exp_d2)]
+        thread_bases = list(range(0, n, 16))
+        return param_base, params, writes, reads, thread_bases
+
+    if kernel_name == "rv32im_hash_divrem_mix":
+        # Signed & unsigned hardware DIV, DIVU, REM, REMU, and MUL
+        in_s32_addr  = 0x60000400
+        div_s32_addr = 0x60000600
+        in_u32_addr  = 0x60000800
+        div_u32_addr = 0x60000A00
+        sdiv_addr    = 0x60000C00
+        srem_addr    = 0x60000E00
+        udiv_addr    = 0x60001000
+        urem_addr    = 0x60001200
+        mix_addr     = 0x60001400
+
+        in_s32  = [((i * 37) - 1150) for i in range(n)]
+        div_s32 = [((i % 11) + 3) * (-1 if (i & 1) else 1) for i in range(n)]
+        in_u32  = [(100000 + i * 7919) & 0xFFFFFFFF for i in range(n)]
+        div_u32 = [((i * 13) % 97) + 5 for i in range(n)]
+
+        def c_sdiv(a: int, b: int) -> int:
+            q = abs(a) // abs(b)
+            return -q if ((a < 0) ^ (b < 0)) else q
+
+        def c_srem(a: int, b: int) -> int:
+            r = abs(a) % abs(b)
+            return -r if a < 0 else r
+
+        exp_sdiv = []
+        exp_srem = []
+        exp_udiv = []
+        exp_urem = []
+        exp_mix  = []
+        for i in range(n):
+            sv = in_s32[i]
+            sd = div_s32[i]
+            uv = in_u32[i]
+            ud = div_u32[i]
+            sq = c_sdiv(sv, sd)
+            sr = c_srem(sv * 3, sd + 1)
+            uq = (uv // ud) & 0xFFFFFFFF
+            ur = ((uv * 5) % (ud + 3)) & 0xFFFFFFFF
+            mix = ((((sq * sr) & 0xFFFFFFFF) ^ ((uq * ur) & 0xFFFFFFFF)) + ((uv * 2654435761) & 0xFFFFFFFF)) & 0xFFFFFFFF
+            exp_sdiv.append(sq & 0xFFFFFFFF)
+            exp_srem.append(sr & 0xFFFFFFFF)
+            exp_udiv.append(uq)
+            exp_urem.append(ur)
+            exp_mix.append(mix)
+
+        params = [
+            in_s32_addr, div_s32_addr, in_u32_addr, div_u32_addr,
+            sdiv_addr, srem_addr, udiv_addr, urem_addr, mix_addr, n,
+        ]
+        writes = [
+            (in_s32_addr,  [x & 0xFFFFFFFF for x in in_s32]),
+            (div_s32_addr, [x & 0xFFFFFFFF for x in div_s32]),
+            (in_u32_addr,  in_u32),
+            (div_u32_addr, div_u32),
+        ]
+        reads = [
+            ("DivRem_SDiv", sdiv_addr, n, exp_sdiv),
+            ("DivRem_SRem", srem_addr, n, exp_srem),
+            ("DivRem_UDiv", udiv_addr, n, exp_udiv),
+            ("DivRem_URem", urem_addr, n, exp_urem),
+            ("DivRem_Mix",  mix_addr,  n, exp_mix),
+        ]
+        thread_bases = list(range(0, n, 16))
+        return param_base, params, writes, reads, thread_bases
+
+    if kernel_name == "rv32im_bfs_predicated_push":
+        # Multi-edge BFS frontier expansion using predicated SW.COND stores.
+        # Inactive nodes (i >= 16) have edges pointing to active targets (0..31);
+        # because inactive stores are hardware no-ops via SW.COND, they never
+        # overwrite or race with active threads!
+        e0_addr   = 0x60001000
+        e1_addr   = 0x60001200
+        mask_addr = 0x60001400
+        upd_addr  = 0x60001600
+        vis_addr  = 0x60001800
+        cost_addr = 0x60001A00
+
+        edge0 = [((i + 16) % n) for i in range(n)]
+        edge1 = [((i + 32) % n) for i in range(n)]
+        mask_in = [1 if i < 16 else 0 for i in range(n)]
+        upd_in  = [0 for _ in range(n)]
+        vis_in  = [1 if (i < 16 or (40 <= i < 48)) else 0 for i in range(n)]
+        cost_in = [
+            2 if i < 16 else (5 if 40 <= i < 48 else 0xFFFFFFFF)
+            for i in range(n)
+        ]
+
+        exp_mask = [0 for _ in range(n)]
+        exp_upd  = list(upd_in)
+        exp_cost = list(cost_in)
+        for i in range(n):
+            if mask_in[i] != 0:
+                c_next = (cost_in[i] + 1) & 0xFFFFFFFF
+                for e in (edge0[i], edge1[i]):
+                    if vis_in[e] == 0:
+                        exp_cost[e] = c_next
+                        exp_upd[e]  = 1
+
+        params = [e0_addr, e1_addr, mask_addr, upd_addr, vis_addr, cost_addr, n]
+        writes = [
+            (e0_addr, edge0),
+            (e1_addr, edge1),
+            (mask_addr, mask_in),
+            (upd_addr, upd_in),
+            (vis_addr, vis_in),
+            (cost_addr, cost_in),
+        ]
+        reads = [
+            ("BFSPred_Cost", cost_addr, n, exp_cost),
+            ("BFSPred_UpdatingMask", upd_addr, n, exp_upd),
+            ("BFSPred_MaskCleared", mask_addr, n, exp_mask),
+        ]
+        thread_bases = list(range(0, n, 16))
+        return param_base, params, writes, reads, thread_bases
+
     raise ValueError(f"No built-in demo workload generator for kernel {kernel_name!r}")
 
 
@@ -964,6 +1200,13 @@ ALL_RODINIA_KERNELS: Tuple[str, ...] = (
     "rodinia_knn_distance_l1",
     "rodinia_lud_perimeter_update",
     "rodinia_lavamd_pair_force",
+)
+
+RV32IM_KERNEL_NAMES: Tuple[str, ...] = (
+    "rv32im_int32_gemv_row",
+    "rv32im_euclidean_knn_3d",
+    "rv32im_hash_divrem_mix",
+    "rv32im_bfs_predicated_push",
 )
 
 
@@ -1182,6 +1425,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--kernel", type=str, default="vector_add", help="Kernel name to compile and execute")
     parser.add_argument("--all-demos", action="store_true", help="Compile and execute all 4 demo kernels in cuda_demo/gpgpu_kernels.cu")
     parser.add_argument("--all-rodinia", action="store_true", help="Compile and execute all 16 Rodinia benchmark kernels in cuda_demo/rodinia_kernels.cu")
+    parser.add_argument("--all-rv32im", action="store_true", help="Compile and execute all 4 RV32IM + SW.COND benchmark kernels in cuda_demo/rv32im_kernels.cu")
+    parser.add_argument("--march", choices=("rv32i", "rv32im"), default="rv32i", help="Target RISC-V ISA (rv32i or rv32im; auto-selects rv32im with --all-rv32im)")
     parser.add_argument("--bfs-campaign", action="store_true", help="Run multi-hop iterative BFS convergence campaign across 4 graph topologies")
     parser.add_argument("--target", choices=("sim", "kria", "both"), default="sim", help="Execution backend (sim, kria, or both)")
     parser.add_argument("--n", type=int, default=64, help="Number of elements for demo workload (default: 64)")
@@ -1192,7 +1437,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    if args.bfs_campaign and not args.all_rodinia and not args.all_demos:
+    if args.bfs_campaign and not args.all_rodinia and not args.all_demos and not args.all_rv32im:
         campaign_res = run_bfs_multilevel_campaign(
             out_dir=args.out_dir,
             target=args.target,
@@ -1207,9 +1452,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     input_path = args.input
     if args.all_rodinia and input_path == (ROOT / "cuda_demo" / "gpgpu_kernels.cu"):
         input_path = ROOT / "cuda_demo" / "rodinia_kernels.cu"
+    elif args.all_rv32im and input_path == (ROOT / "cuda_demo" / "gpgpu_kernels.cu"):
+        input_path = ROOT / "cuda_demo" / "rv32im_kernels.cu"
+
+    march = "rv32im" if args.all_rv32im else args.march
 
     if args.all_rodinia:
         kernels = list(ALL_RODINIA_KERNELS)
+    elif args.all_rv32im:
+        kernels = list(RV32IM_KERNEL_NAMES)
     elif args.all_demos:
         kernels = ["vector_add", "saxpy_grid_stride", "stencil_3tap_grid_stride", "xorshift32_grid_stride"]
     else:
@@ -1219,10 +1470,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     staged_runner = False
 
     for kname in kernels:
+        k_march = "rv32im" if kname in RV32IM_KERNEL_NAMES else march
         compiled = cuda_compiler.compile_cuda_or_ptx_to_rv32(
             input_path=input_path,
             out_dir=args.out_dir,
             kernel_name=kname,
+            march=k_march,
         )
         words = compiled["words_u32"]
         param_base, params, writes, reads, thread_bases = build_demo_workload(kname, n=args.n)

@@ -111,6 +111,35 @@ struct FourCuHardwareSimulator {
                                 break;
                             default: assert(false && "unsupported OP-IMM");
                         }
+                    } else if (opcode == 0x33u && funct7 == 1u) { // RV32M
+                        write_rd = true;
+                        const std::int64_t sa = static_cast<std::int32_t>(v1);
+                        const std::int64_t sb = static_cast<std::int32_t>(v2);
+                        const std::uint64_t ua = v1;
+                        const std::uint64_t ub = v2;
+                        switch (funct3) {
+                            case 0: wb = static_cast<std::uint32_t>(ua * ub); break; // MUL
+                            case 1: wb = static_cast<std::uint32_t>(static_cast<std::uint64_t>(sa * sb) >> 32); break; // MULH
+                            case 2: wb = static_cast<std::uint32_t>(static_cast<std::uint64_t>(sa * static_cast<std::int64_t>(ub)) >> 32); break; // MULHSU
+                            case 3: wb = static_cast<std::uint32_t>((ua * ub) >> 32); break; // MULHU
+                            case 4: // DIV
+                                if (v2 == 0u) wb = 0xffffffffu;
+                                else if (v1 == 0x80000000u && v2 == 0xffffffffu) wb = 0x80000000u;
+                                else wb = static_cast<std::uint32_t>(static_cast<std::int32_t>(sa / sb));
+                                break;
+                            case 5: // DIVU
+                                wb = (v2 == 0u) ? 0xffffffffu : static_cast<std::uint32_t>(ua / ub);
+                                break;
+                            case 6: // REM
+                                if (v2 == 0u) wb = v1;
+                                else if (v1 == 0x80000000u && v2 == 0xffffffffu) wb = 0u;
+                                else wb = static_cast<std::uint32_t>(static_cast<std::int32_t>(sa % sb));
+                                break;
+                            case 7: // REMU
+                                wb = (v2 == 0u) ? v1 : static_cast<std::uint32_t>(ua % ub);
+                                break;
+                            default: assert(false && "unsupported RV32M");
+                        }
                     } else if (opcode == 0x33u) { // OP
                         write_rd = true;
                         switch (funct3) {
@@ -380,6 +409,79 @@ int main() {
         assert(r.block_launches.size() == 1);
         assert(r.block_launches[0].cu_retired[0] == 15u + 4u * 12u + 1u); // 64 retired/CU = 256 total
         assert(r.total_retired_all_blocks == 256u);
+        assert(r.readbacks.size() == 1 && r.readbacks[0].match);
+    }
+
+    // 4. Test P1 (1024-word Program Store > 256 words: 300-word program) and
+    //    P2 (RV32M MUL, DIV, REM) across all 4 CUs x 4 lanes (16 threads)!
+    {
+        auto encodeI = [](std::uint32_t imm12, std::uint32_t rs1, std::uint32_t funct3,
+                          std::uint32_t rd, std::uint32_t opcode) -> std::uint32_t {
+            return ((imm12 & 0xfffu) << 20) | (rs1 << 15) | (funct3 << 12) | (rd << 7) | opcode;
+        };
+        auto encodeR = [](std::uint32_t funct7, std::uint32_t rs2, std::uint32_t rs1,
+                          std::uint32_t funct3, std::uint32_t rd, std::uint32_t opcode = 0x33u) -> std::uint32_t {
+            return (funct7 << 25) | (rs2 << 20) | (rs1 << 15) | (funct3 << 12) | (rd << 7) | opcode;
+        };
+        auto encodeS = [](std::uint32_t imm12, std::uint32_t rs2, std::uint32_t rs1,
+                          std::uint32_t funct3, std::uint32_t opcode = 0x23u) -> std::uint32_t {
+            const std::uint32_t imm_hi = (imm12 >> 5) & 0x7fu;
+            const std::uint32_t imm_lo = imm12 & 0x1fu;
+            return (imm_hi << 25) | (rs2 << 20) | (rs1 << 15) | (funct3 << 12) | (imm_lo << 7) | opcode;
+        };
+
+        modular_cuda_launch::LaunchSpec spec;
+        spec.kernel_name = "p1_300w_and_p2_rv32m_4cu";
+        // Build exactly 300 words (> 256 words):
+        // - x4 = 0x60000000 + 0xb00 (output base = 0x60000b00)
+        // - x5 = x3 * 4 (byte offset per thread)
+        // - x4 = x4 + x5 (per-thread output address)
+        // - x6 = x3 (initial thread id)
+        // - 289 x ADDI x6, x6, 1 (x6 = tid + 289)
+        // - x7 = 17, x8 = 5
+        // - x9  = MUL x6, x7     ((tid + 289) * 17)
+        // - x10 = DIV x9, x8     (((tid + 289) * 17) / 5)
+        // - x11 = REM x9, x8     (((tid + 289) * 17) % 5)
+        // - x12 = ADD x10, x11
+        // - SW x12, 0(x4)
+        // - HALT
+        spec.program_words.push_back(0x60001u << 12 | (4u << 7) | 0x37u); // LUI x4, 0x60001 (0x60001000)
+        spec.program_words.push_back(encodeI(0xb00u, 4, 0, 4, 0x13u));    // ADDI x4, x4, -0x500 -> 0x60000b00
+        spec.program_words.push_back(encodeI(2u, 3, 1, 5, 0x13u));        // SLLI x5, x3, 2
+        spec.program_words.push_back(encodeR(0u, 5, 4, 0, 4));            // ADD x4, x4, x5
+        spec.program_words.push_back(encodeI(0u, 3, 0, 6, 0x13u));        // ADDI x6, x3, 0
+        for (unsigned i = 0; i < 287; ++i) {
+            spec.program_words.push_back(encodeI(1u, 6, 0, 6, 0x13u));    // ADDI x6, x6, 1
+        }
+        spec.program_words.push_back(encodeI(17u, 0, 0, 7, 0x13u));       // ADDI x7, x0, 17
+        spec.program_words.push_back(encodeI(5u, 0, 0, 8, 0x13u));        // ADDI x8, x0, 5
+        spec.program_words.push_back(encodeR(1u, 7, 6, 0, 9));            // MUL x9, x6, x7
+        spec.program_words.push_back(encodeR(1u, 8, 9, 4, 10));           // DIV x10, x9, x8
+        spec.program_words.push_back(encodeR(1u, 8, 9, 6, 11));           // REM x11, x9, x8
+        spec.program_words.push_back(encodeR(0u, 11, 10, 0, 12));         // ADD x12, x10, x11
+        spec.program_words.push_back(encodeS(0u, 12, 4, 2));              // SW x12, 0(x4)
+        spec.program_words.push_back(0x0000302bu);                        // HALT
+        assert(spec.program_words.size() == 300u);
+
+        spec.thread_Group_bases = {0u};
+        std::vector<std::uint32_t> exp(16);
+        for (unsigned tid = 0; tid < 16; ++tid) {
+            const std::uint32_t val = (tid + 287u) * 17u;
+            exp[tid] = (val / 5u) + (val % 5u);
+        }
+        spec.reads.push_back({"RV32M_300w_Out", 0x60000b00ULL, 16u, exp});
+
+        FourCuHardwareSimulator sim;
+        const auto r = modular_cuda_launch::run(spec, 1000, [&](Space s) {
+            return std::make_unique<SimSession>(sim, s);
+        });
+        assert(r.ok);
+        assert(r.program_word_count == 300u);
+        assert(r.block_launches.size() == 1);
+        for (unsigned cu = 0; cu < 4; ++cu) {
+            assert(r.block_launches[0].cu_retired[cu] == 300u);
+        }
+        assert(r.total_retired_all_blocks == 4u * 300u);
         assert(r.readbacks.size() == 1 && r.readbacks[0].match);
     }
 

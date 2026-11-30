@@ -21,6 +21,10 @@ uint32_t S(unsigned base, unsigned data, int offset) {
     const uint32_t v = uint32_t(offset) & 4095;
     return (v >> 5) << 25 | data << 20 | base << 15 | 2 << 12 | (v & 31) << 7 | 0x23;
 }
+uint32_t S_COND(unsigned base, unsigned data, int offset = 0) {
+    const uint32_t v = uint32_t(offset) & 4095;
+    return (v >> 5) << 25 | data << 20 | base << 15 | 2 << 12 | (v & 31) << 7 | 0x2b;
+}
 uint32_t B(unsigned f3, unsigned a, unsigned b, int offset) {
     const uint32_t v = uint32_t(offset) & 8191;
     return ((v >> 12) & 1) << 31 | ((v >> 5) & 63) << 25 | b << 20 |
@@ -51,7 +55,7 @@ struct Harness {
     RequestBits held_packet = 0;
     MemoryRequest pending_request;
     unsigned due = 0, accepted = 0, acknowledged = 0, writes = 0;
-    unsigned epoch = 19, warp = 23, cu = 7, mask = 15;
+    unsigned epoch = 19, warp = 23, cu = 7, mask = 15, req_mask = 0;
     unsigned expected_lane = 0;
     uint64_t last_retired = 0;
     unsigned max_wait = 0, waiting_ticks = 0;
@@ -145,10 +149,11 @@ struct Harness {
             check(pending_request.address.range(1, 0) == 0, "aligned request");
             check(pending_request.cu == cu && pending_request.warp == warp &&
                   pending_request.epoch == epoch, "request identity");
-            while (expected_lane < 4 && !(mask & (1u << expected_lane))) ++expected_lane;
+            const unsigned eff_mask = req_mask ? req_mask : mask;
+            while (expected_lane < 4 && !(eff_mask & (1u << expected_lane))) ++expected_lane;
             check(pending_request.lane == expected_lane, "sequential active lanes");
             ++expected_lane;
-            if (expected_lane == 4 || (mask >> expected_lane) == 0) expected_lane = 0;
+            if (expected_lane == 4 || (eff_mask >> expected_lane) == 0) expected_lane = 0;
             check(pending_request.transaction == accepted, "unique sequential transactions");
             ++accepted; pending = true; due = ticks + 11;
             last_retired = p.status.range(127, 64).to_uint64();
@@ -283,14 +288,68 @@ void arithmetic_edges() {
     wrap.start(0xfffffff8u); wrap.run();
     check(wrap.read(0,1) == 0xfffffff8u && wrap.read(0,2) == 0,
           "AUIPC high PC and wrapping JAL link");
-    std::puts("PASS shift/wrap edges, negative memory offsets, high byte PC");
+    // RV32M (f7=1): MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU + RISC-V corner cases
+    Harness mext; mext.reset();
+    for (unsigned l = 0; l < 4; ++l) {
+        mext.config(l, 1, -7);              // x1 = -7 (0xfffffff9)
+        mext.config(l, 2, 100 + l);         // x2 = 100 + l
+        mext.config(l, 3, 0x80000000u);     // x3 = INT32_MIN
+        mext.config(l, 4, 0xffffffffu);     // x4 = -1
+        mext.config(l, 5, 29);              // x5 = 29
+        mext.config(l, 6, 6);               // x6 = 6
+    }
+    mext.load({
+        R(7,  0, 1, 2, 1), // MUL    x7,  x1, x2 -> -7 * (100+l)
+        R(8,  1, 1, 2, 1), // MULH   x8,  x1, x2 -> -1 (0xffffffff)
+        R(9,  2, 1, 4, 1), // MULHSU x9,  x1, x4 -> upper((-7) * 0xffffffffu) = 0xfffffff9
+        R(10, 3, 4, 2, 1), // MULHU  x10, x4, x2 -> upper(0xffffffffu * (100+l)) = 99+l
+        R(11, 4, 5, 6, 1), // DIV    x11, x5, x6 -> 29 / 6 = 4
+        R(12, 6, 5, 6, 1), // REM    x12, x5, x6 -> 29 % 6 = 5
+        R(13, 4, 5, 0, 1), // DIV    x13, x5, x0 -> divide by zero = -1 (0xffffffff)
+        R(14, 5, 5, 0, 1), // DIVU   x14, x5, x0 -> divide by zero = 0xffffffff
+        R(15, 6, 1, 0, 1), // REM    x15, x1, x0 -> rem by zero = dividend (-7)
+        R(16, 7, 1, 0, 1), // REMU   x16, x1, x0 -> remu by zero = dividend (0xfffffff9)
+        R(17, 4, 3, 4, 1), // DIV    x17, x3, x4 -> INT32_MIN / -1 = INT32_MIN (0x80000000)
+        R(18, 6, 3, 4, 1), // REM    x18, x3, x4 -> INT32_MIN % -1 = 0
+        0x302b
+    });
+    mext.start(); mext.run();
+    for (unsigned l = 0; l < 4; ++l) {
+        check(mext.read(l, 7)  == uint32_t(-7 * int32_t(100 + l)), "RV32M MUL per lane");
+        check(mext.read(l, 8)  == 0xffffffffu, "RV32M MULH negative high word");
+        check(mext.read(l, 9)  == 0xfffffff9u, "RV32M MULHSU signed*unsigned high word");
+        check(mext.read(l, 10) == 99u + l, "RV32M MULHU unsigned high word");
+        check(mext.read(l, 11) == 4u && mext.read(l, 12) == 5u, "RV32M DIV/REM normal");
+        check(mext.read(l, 13) == 0xffffffffu && mext.read(l, 14) == 0xffffffffu, "RV32M DIV/DIVU by zero");
+        check(mext.read(l, 15) == 0xfffffff9u && mext.read(l, 16) == 0xfffffff9u, "RV32M REM/REMU by zero");
+        check(mext.read(l, 17) == 0x80000000u && mext.read(l, 18) == 0u, "RV32M INT32_MIN / -1 overflow");
+    }
+    // P3: Predicated Conditional Lane Store (SW.COND, op == 0x2B, f3 == 2)
+    // Lanes 0 and 2 have rs1 == 0 (skipped); lanes 1 and 3 have valid addresses.
+    Harness cstore; cstore.req_mask = 0xAu; cstore.reset();
+    cstore.config(0, 1, 0);          cstore.config(0, 2, 0xbad00000u);
+    cstore.config(1, 1, 0x200);      cstore.config(1, 2, 0x11112222u);
+    cstore.config(2, 1, 0);          cstore.config(2, 2, 0xbad00002u);
+    cstore.config(3, 1, 0x208);      cstore.config(3, 2, 0x33334444u);
+    cstore.load({
+        S_COND(1, 2, 4), // lanes 1,3 write to 0x204, 0x20c; lanes 0,2 skipped
+        S_COND(0, 2, 0), // all 4 lanes have rs1 == x0 == 0 -> 0 memory requests
+        0x302b
+    });
+    cstore.start(); cstore.run();
+    check(cstore.accepted == 2 && cstore.writes == 2, "SW.COND issues writes only for non-zero base lanes");
+    check(cstore.memory[0x204] == 0x11112222u && cstore.memory[0x20c] == 0x33334444u,
+          "SW.COND writes exact enabled lane payloads with offset");
+    check(cstore.memory.count(0) == 0 && cstore.memory.count(4) == 0,
+          "SW.COND skipped lanes do not touch memory");
+    std::puts("PASS shift/wrap edges, negative memory offsets, high byte PC, RV32M, SW.COND");
 }
 void faults() {
     const std::vector<std::vector<uint32_t>> programs = {
         {0xffffffff}, {I(0x13,1,0,0,257), I(0x03,2,2,1,0)},
         {I(0x13,1,0,0,257), S(1,2,0)}, {B(0,0,0,2)}, {J(1,2)},
         {I(0x13,1,0,0,66), I(0x67,2,0,1,0)}, {I(0x03,1,0,0,0)},
-        {R(1,0,0,0,1)}, {I(0x13,1,1,0,0x401)}
+        {R(1,0,0,0,2)}, {I(0x13,1,1,0,0x401)}
     };
     for (unsigned k = 0; k < programs.size(); ++k) {
         Harness h; h.reset(); h.load(programs[k]); h.start();
