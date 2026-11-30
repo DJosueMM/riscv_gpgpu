@@ -28,12 +28,27 @@ Out of scope:
 
 ## Tooling Baseline
 
-- Vitis HLS (2023.x or compatible)
+- Current synthesis/debug baseline: Vitis HLS 2026.1
 - Target device family: Kria K26 class
 - Clock and constraints are finalized in FPGA handoff stages
 
 ## Current Status
 
-- Directory scaffold is present.
-- Phase 7 software-side deployment path exists and is ready to consume HLS/RTL
-    outputs once generated.
+- Synthesizable compute, scheduler, arbitration and memory implementations
+    exist under `src/`; this is not just a scaffold.
+- The current `compute_pipeline` executes instructions sequentially. It does
+    **not** implement explicit IF/ID/EX/MEM/WB pipeline stages.
+- Hardware memory-path debugging remains open; a successful export/build is
+    not evidence that a memory-touching kernel completes.
+- The next architecture target is specified in
+    [Modular HLS microarchitecture](../docs/hls/modular_microarchitecture.md):
+    explicit per-CU pipeline state, independently testable modules, host-neutral
+    AXI shell, versioned CSRs and live debug/performance snapshots.
+- That target is a proposed migration, not an already implemented core or ABI.
+    Keep the current design available while the module-level verification gates
+    are established.
+- The first [modular unit smoke tests](../tests/hls/modular/README.md) cover
+    explicit-state pipeline buffering, round-robin arbitration and a single-lane
+    nonblocking LSU in native C++ and generated RTL using Vivado XSim, without
+    rebuilding a board bitstream. See the [task backlog](../docs/hls/tasks.md)
+    for implementation dependencies, smoke-test gates and measured completion.

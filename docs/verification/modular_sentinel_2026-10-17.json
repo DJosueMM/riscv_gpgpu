@@ -1,0 +1,26 @@
+{
+  "evidence_source": "operator_supplied_stdout",
+  "board": "KV260",
+  "date": "2026-10-17",
+  "bitstream_bin_sha256": "a720a3207fe7309ac3edad71895accf3277147ce9a0343328ce6ef5c06e188d4",
+  "runner_sha256": "3ca47a7f126a37d1ed55a0c6fe1f24350dc4b765b8b3783c1c7aea2ed1b24520",
+  "image_hex_sha256": "edb5b016845542b49afb115af1da01882fc268eef362c7429bfb90739bbc7d70",
+  "limitations": "Artifact hashes checked before invocation; no hardware bitstream hash attestation. One serialized single-warp sentinel, not legacy hang resolution or full GPGPU qualification.",
+  "output": {
+    "result": "PASS", "phase": "complete", "error": "none", "runtime_error": -1,
+    "gpu_may_be_running": false, "uncertain": false, "may_have_outstanding": false,
+    "last_address": 1610612740, "transport_error": 0,
+    "status": 6, "status_valid": true, "pending": 1, "pending_valid": true,
+    "ack": 131072, "ack_valid": true, "completion_valid": true,
+    "completion_status": 6, "completion_pending": 1, "polls": 2,
+    "snapshot_valid": true, "retired": 7, "snapshot_sequence": 2,
+    "poison_valid_mask": 3, "poison": [57005, 48879],
+    "memory_valid_mask": 3, "memory": [4387, 4387],
+    "sessions": [
+      {"phase":"initial_discovery","worker_pid":6375,"uncertain":false,"may_have_outstanding":false,"reads":10,"writes":0,"suppressed_irq_clears":0,"observed_mask":1023,"observed":[1296257793,65536,15,1279545905,0,0,0,0,0,0]},
+      {"phase":"poison","worker_pid":6376,"uncertain":false,"may_have_outstanding":false,"reads":2,"writes":2,"suppressed_irq_clears":0,"observed_mask":0,"observed":[0,0,0,0,0,0,0,0,0,0]},
+      {"phase":"rediscovery","worker_pid":6377,"uncertain":false,"may_have_outstanding":false,"reads":63,"writes":31,"suppressed_irq_clears":1,"observed_mask":1023,"observed":[1296257793,65536,15,1279545905,6,1,131072,1,0,7]},
+      {"phase":"final_memory","worker_pid":6378,"uncertain":false,"may_have_outstanding":false,"reads":2,"writes":0,"suppressed_irq_clears":0,"observed_mask":0,"observed":[0,0,0,0,0,0,0,0,0,0]}
+    ]
+  }
+}

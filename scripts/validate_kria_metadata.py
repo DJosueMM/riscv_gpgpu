@@ -17,18 +17,18 @@ EXPECTED_BASES = {
 EXPECTED_REGISTERS = {
     ("gpgpu_scheduler_0", "s_axi_control"): {
         "CTRL": 0x00,
-        "program_len": 0x10,
-        "total_warps": 0x18,
-        "warp_id_offset": 0x20,
-        "start_r": 0x28,
+        "total_warps": 0x10,
+        "program_len": 0x20,
+        "start_r": 0x30,
+        "warp_id_offset": 0x40,
     },
     ("gpgpu_scheduler_0", "s_axi_control_r"): {
         "program_ptr_1": 0x10,
         "program_ptr_2": 0x14,
-        "initial_regs_ptr0_1": 0x1C,
-        "initial_regs_ptr0_2": 0x20,
-        "initial_regs_ptr1_1": 0x28,
-        "initial_regs_ptr1_2": 0x2C,
+        "initial_regs_ptr0_1": 0x20,
+        "initial_regs_ptr0_2": 0x24,
+        "initial_regs_ptr1_1": 0x30,
+        "initial_regs_ptr1_2": 0x34,
     },
     ("memory_pipeline_0", "s_axi_control"): {
         "CTRL": 0x00,
@@ -46,10 +46,10 @@ MEMORY_REGIONS = {
     "ocm": (0xFFFC0000, 128 * 1024),
 }
 
-EXPECTED_REGISTER_WIDTHS = {
-    ("scheduler_status_gpio_0", "S_AXI", "GPIO_DATA"): (3, 8),
-    ("scheduler_status_gpio_0", "S_AXI", "GPIO_TRI"): (3, 8),
-}
+# scheduler_status_gpio_0 was widened from 8 to 32 bits to carry the full
+# diagnostic status word, so its registers use the default 32-bit width
+# check below - no per-register override needed anymore.
+EXPECTED_REGISTER_WIDTHS: dict[tuple[str, str, str], int | tuple[int, int]] = {}
 
 
 def parse_number(value: str) -> int:

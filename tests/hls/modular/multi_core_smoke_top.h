@@ -1,0 +1,36 @@
+#ifndef MULTI_CORE_SMOKE_TOP_H
+#define MULTI_CORE_SMOKE_TOP_H
+#include "modular/multi_core_system_verified.h"
+using riscv_gpgpu_hls::modular::RequestBits;
+using riscv_gpgpu_hls::modular::ResponseBits;
+
+void modular_multi_core_tick(
+    bool hard_reset,
+    ap_uint<4> soft_reset,
+    ap_uint<4> launch_valid,
+    ap_uint<128> launch_pcs,
+    ap_uint<16> launch_masks,
+    ap_uint<4> config_valid,
+    ap_uint<32> config_lane,
+    ap_uint<20> config_register,
+    ap_uint<128> config_data,
+    ap_uint<4> instruction_valid,
+    ap_uint<128> instruction,
+    ap_uint<4> instruction_fault,
+    bool memory_ready,
+    bool response_valid,
+    ResponseBits response,
+    ap_uint<4> barrier_valid,
+    ap_uint<128> barrier_id,
+    ap_uint<4>& done,
+    ap_uint<4>& fault,
+    bool& memory_valid,
+    RequestBits& memory_request,
+    bool& response_ready,
+    ap_uint<4>& fetch_valid,
+    ap_uint<128>& fetch_address,
+    ap_uint<512>& status,
+    ap_uint<32>& barrier_generation,
+    ap_uint<4>& barrier_arrivals,
+    ap_uint<3>& rr_ptr);
+#endif

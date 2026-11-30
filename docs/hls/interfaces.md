@@ -1,5 +1,12 @@
 # HLS Interface Contracts
 
+> **New modular architecture target:** see
+> [Modular HLS microarchitecture](modular_microarchitecture.md) for the
+> proposed explicit five-stage core, module boundaries, host-neutral AXI shell,
+> CSR observability and staged verification gates. It is not yet implemented
+> and does not change the current bitstream ABI. Historical decisions and
+> superseded signatures below must not be treated as that target's specification.
+
 **Task**: T021 (`specs/001-open-riscv-gpgpu/tasks.md`, Phase 4 / User Story 2)
 **Status**: Draft v3 — supersedes the `Current_Work/interfaces.md` "on-chip only, no
 `m_axi`" draft (v2), which was a wrong turn: it dropped external memory access

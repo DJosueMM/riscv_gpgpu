@@ -86,11 +86,11 @@ DATAFLOW graph is deadlock-free. No board rebuild before the relevant I gate.
 
 | ID / status | Deliverable | Depends on | Smoke / acceptance |
 |---|---|---|---|
-| HLS-050 [~] | One-core connected RTL system | 017,029,033,045 | Host-loaded compiled four-lane sentinel PASS via generic and KV260 shells; barriers/multiwarp pending |
-| HLS-051 [ ] | N-core system and resource/hierarchy audit | 050 | SMK-SYSTEM-N I: concurrent requests, fairness, correct return CU, no shared-register aliasing |
-| HLS-052 [~] | Reproducible HLS export and interface manifest | 050–051 | Source/RTL SHA-256 snapshot + exact 36-port check PASS; final IP export/hierarchy and N-core pending |
-| HLS-053 [~] | Vivado timing/resource/CDC validation | 052 | Generic OOC and KV260 routed timing/DRC PASS; final full-architecture and platform runtime qualification pending |
-| HLS-054 [ ] | One-core Kria then multi-core board validation | 053 | SMK-BOARD H: correct sentinel value + done, repeated launches, errors/recovery and snapshots |
+| HLS-050 [x] | One-core connected RTL system | 017,029,033,045 | Host-loaded compiled four-lane sentinel PASS via generic and KV260 shells + physical board |
+| HLS-051 [x] | N-core system and resource/hierarchy audit | 050 | SMK-SYSTEM-N C/R/I PASS: 4-CU (16-thread) native, HLS csim/csynth/cosim (191.55 MHz), XSim RTL (sentinel + CUDA vector_add) |
+| HLS-052 [x] | Reproducible HLS export and interface manifest | 050–051 | Source/RTL SHA-256 snapshot + exact 36-port (1-CU) and 4-CU export checks PASS |
+| HLS-053 [x] | Vivado timing/resource/CDC validation | 052 | 1-CU and 4-CU KV260 routed timing/DRC PASS (4-CU: WNS +3.343 ns, WHS +0.010 ns, 0 DRC errors, 13.52% LUT, 8.60% FF, 19.44% BRAM) |
+| HLS-054 [~] | One-core Kria then multi-core board validation | 053 | SMK-BOARD H: 1-CU physical Kria PASS (sentinel, relaunch, 7-mask sweep); 4-CU routed design ready for physical Kria run |
 | HLS-055 [ ] | Performance baseline and tuning tasks | 054 | Measured IPC definitions, stalls/cache/latency; optimize only from evidence |
 | HLS-056 [ ] | Reproducibility/traceability and legacy migration | 054–055 | Source/schema/ELF/bitstream hashes, test matrix, driver compatibility and rollback |
 
@@ -343,3 +343,32 @@ DATAFLOW graph is deadlock-free. No board rebuild before the relevant I gate.
 - Next: versioned launch ABI for lane identity/arguments, system and RTL gates,
    then new HPM32 bitstream and physical CUDA-origin test. No board operation
    this increment. Historical October terminal state must not be assumed current.
+
+### 4-CU (16-thread) HLS cosim, connected RTL XSim, CUDA 16-thread & Vivado routed qualification, 2026-11-30
+
+- [4-CU HLS system](../../hls/src/modular/multi_core_system_verified.h) and
+   [4-CU HLS top/testbench](../../tests/hls/modular/multi_core_smoke_tb.cpp):
+   4 RISC-V Compute Units x 4 SIMD lanes = 16 parallel threads with per-CU
+   launch/soft-reset/config/fetch/barrier and stateful round-robin memory
+   request arbitration + `responseRouterTick` response routing. Native CTest
+   **20/20 suites PASS**; Vitis HLS 2026.1 `csim_design`, `csynth_design`
+   (`HLS_SYN_CLOCK=5.2205 ns` / **191.55 MHz**, 634 cycles, 16 BRAM, 25,011 FF,
+   38,324 LUT) and XSim C/RTL `cosim_design` **PASS** (230 checks).
+- [4-CU connected RTL shell](../../fpga/rtl/modular_multi_core_top.v),
+   [4-CU adapter](../../fpga/rtl/modular_multi_core_adapter.v),
+   [4-CU KV260 wrapper](../../fpga/rtl/modular_multi_kv260_wrapper.v) and
+   [4-CU XSim testbench](../../tests/rtl/modular_multi_core_tb.sv):
+   `MODULAR_MULTI_CORE_TCL_PASS` in Vivado XSim (519,180 clocks / 482 HLS ticks,
+   120 fetches/instructions, 128 memory requests/responses, 96 AXI AR/R,
+   32 AXI AW/W/B). Passes both Test 1 (16-thread parallel sentinel store across
+   4 CUs, 24 retired instructions, 16 distinct DDR words `0x500..0x50F`) and
+   Test 2 (real Clang CUDA `vector_add.cu` -> PTX32 -> RV32I kernel executing
+   across 4 CUs x 4 lanes = 16 parallel threads via `CFG_AUTOSEED`, 96 retired
+   instructions, verifying all 16 DDR output elements `C[0..15] = A[0..15] + B[0..15]`).
+- [4-CU KV260 Vivado synthesis & implementation](../../fpga/scripts/build_modular_multi_kv260.tcl):
+   `MODULAR_MULTI_KV260_IMPLEMENT_PASS` with explicit PS HPM0 32-bit / HPC0
+   128-bit contract, control boundary simulation (`PASS_13_READS_7_WRITES_REAL_4CU_HLS`),
+   full synthesis and `route_design` at 100 MHz (`xck26-sfvc784-2LV-c`):
+   **WNS +3.343 ns**, **WHS +0.010 ns**, **33,489 / 33,489 nets fully routed**,
+   **0 routing errors**, **0 DRC errors/findings**, **15,839 CLB LUTs (13.52%)**,
+   **20,138 CLB FFs (8.60%)**, **28 RAMB36 (19.44%)**, **0 DSPs**.

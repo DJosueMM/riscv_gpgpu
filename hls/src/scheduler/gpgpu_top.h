@@ -94,25 +94,35 @@ inline void programLoader(
     warp_id_t     total_warps,
     warp_id_t     warp_id_offset,
     bool&         start,
-    // Explicit, uniquely-named per-CU arrays (NOT a CuDispatchUnit[NUM_CUS]
-    // array-of-objects indexed through a loop) - HLS's DATAFLOW aliasing
-    // analysis runs before UNROLL, so any single array (or array of
-    // objects) indexed by a loop variable makes every element appear to
-    // alias the same storage, which is exactly what triggered WARNING
-    // 214-475 ("Merging processes 'compute_pipeline' x4 due to reads on
-    // 'cu_program_s'") - all 4 compute_pipeline instances collapsed into
-    // one serialized process, defeating the whole point of having
-    // independent per-CU pipelines. Same fix already proven for regs_
-    // (cu_regs_0..7 in gpgpu_top.cpp) applied here to program_.
-    instr_word_t (&program_0)[MAX_PROGRAM_LEN]
+    // Explicit, uniquely-named per-CU stream channels (NOT a shared
+    // ap_memory array, and NOT a CuDispatchUnit[NUM_CUS] array-of-objects
+    // either). History: a plain array (or array-of-objects) indexed by a
+    // loop variable made every element look like the same storage to
+    // HLS's pre-UNROLL DATAFLOW aliasing analysis (WARNING 214-475,
+    // "Merging processes 'compute_pipeline' x4 due to reads on
+    // 'cu_program_s'") - fixed by switching to named per-CU arrays
+    // (cu_program_0..3). That fix compiled clean but a SECOND, deeper bug
+    // remained: a plain array shared between two DATAFLOW processes
+    // synthesizes as a PIPO ping-pong buffer, and Vitis HLS only fires the
+    // PIPO's swap token when the WRITER's ap_done pulses - which requires
+    // the writer function to actually return. programLoader never returns
+    // (while(true), by design), so that token never fired and every
+    // compute_pipeline instance's ap_start was permanently gated low -
+    // confirmed directly in the generated RTL (cu_program_0_t_empty_n
+    // never asserted). Streams don't have this problem: two free-running
+    // DATAFLOW processes already exchange data this way via reg_seed_t/
+    // loaded_out below with no such deadlock. compute_pipeline now drains
+    // its stream once into its own private local array (see
+    // compute_pipeline.cpp) instead of reading program[] as a shared port.
+    hls::stream<instr_word_t>& program_stream_0
 #if RISCV_GPGPU_NUM_CUS >= 2
-  , instr_word_t (&program_1)[MAX_PROGRAM_LEN]
+  , hls::stream<instr_word_t>& program_stream_1
 #endif
 #if RISCV_GPGPU_NUM_CUS >= 3
-  , instr_word_t (&program_2)[MAX_PROGRAM_LEN]
+  , hls::stream<instr_word_t>& program_stream_2
 #endif
 #if RISCV_GPGPU_NUM_CUS >= 4
-  , instr_word_t (&program_3)[MAX_PROGRAM_LEN]
+  , hls::stream<instr_word_t>& program_stream_3
 #endif
   ,
     hls::stream<reg_seed_t> (&seed_out)[NUM_CUS],
@@ -153,15 +163,15 @@ inline void programLoader(
             if (load_idx < MAX_PROGRAM_LEN) {
                 if (load_idx < program_len) {
                     instr_word_t instr = program_ptr[load_idx];
-                    program_0[load_idx] = instr;
+                    program_stream_0.write(instr);
 #if RISCV_GPGPU_NUM_CUS >= 2
-                    program_1[load_idx] = instr;
+                    program_stream_1.write(instr);
 #endif
 #if RISCV_GPGPU_NUM_CUS >= 3
-                    program_2[load_idx] = instr;
+                    program_stream_2.write(instr);
 #endif
 #if RISCV_GPGPU_NUM_CUS >= 4
-                    program_3[load_idx] = instr;
+                    program_stream_3.write(instr);
 #endif
                 }
                 ++load_idx;

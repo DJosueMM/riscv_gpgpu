@@ -181,7 +181,14 @@ inline void barrierCoreN(
     // cp_debug[c] channel (never read here, never overflows since it's a
     // single write per run for a total_warps=1 diagnostic kernel).
     hls::stream<ap_uint<4> >&  sched_debug_in,
-    hls::stream<ap_uint<4> >&  cp_debug_in
+    hls::stream<ap_uint<4> >&  cp_debug_in,
+    // Round 8 diagnostic: mem_arbiter's one-shot alive heartbeat (tag 1),
+    // see mem_arbiter.h's mem_arbiter_n() comment. Exposed as status bit 19
+    // below - if bit17 (cp0_mem_req_written) is 0 AND this bit is also 0,
+    // mem_arbiter's DATAFLOW process itself never got scheduled/started in
+    // hardware, which would fully explain CU0's request write blocking
+    // forever (nothing is ever draining cu_mem_req[0]).
+    hls::stream<ap_uint<4> >&  arb_debug_in
 ) {
     BarrierState barrier;
     bool busy_state = false;
@@ -224,6 +231,64 @@ inline void barrierCoreN(
     //                    before any stream check). If this is 0, the DATAFLOW
     //                    canvas never actually started/scheduled this process
     //                    in hardware at all.
+    //   Round 8 (DDR memory round-trip investigation, see /memories/session/
+    //   bit3_swap_experiment.md): bits 10-16 above are ALL now always 1 for
+    //   the real kria_sentinel_ddr kernel too (compute_pipeline[0] is alive
+    //   and dispatches fine) - the hang moved INSIDE executeMemOp() itself.
+    //   bit17 (0x20000): cp0_mem_req_written - compute_pipeline[0]'s
+    //                    executeMemOp() got at least one mem_req_out.write()
+    //                    to return (request actually issued).
+    //   bit18 (0x40000): cp0_mem_resp_read - compute_pipeline[0]'s
+    //                    executeMemOp() got at least one mem_resp_in.read()
+    //                    to return (a response actually came back). If
+    //                    bit17=1 and bit18=0, the request was sent but no
+    //                    response ever arrived (memory_pipeline or
+    //                    mem_arbiter's response path is the culprit); if
+    //                    bit17=0, the FIRST mem_req_out.write() itself never
+    //                    returns (a full/stalled request path is the culprit).
+    bool cp0_mem_req_written = false;
+    bool cp0_mem_resp_read   = false;
+    bool mem_arbiter_alive   = false;
+    // bit20: mem_arbiter has seen data sitting in cu_mem_req[0] at least
+    // once (see mem_arbiter.h's arbitrateOnce()). If bit19=1 (arbiter alive)
+    // and bit17=0 (CU0's write never returns) but this is also 0, the write
+    // truly never happens - the hang is upstream, inside/before
+    // executeMemOp(), not in mem_arbiter or memory_pipeline. If this is 1
+    // while bit17=0, the write DID land in the stream - the hang report
+    // itself (or something about the transition-detection in
+    // compute_pipeline()) would need re-examining instead.
+    bool mem_arbiter_req0_seen = false;
+    // bit21: compute_pipeline[0]'s decode loop recognized a memory
+    // instruction at all (set BEFORE executeMemOp()/mem_req_out.write() is
+    // even called - see compute_pipeline.cpp's executeOneWarp mem_op_seen
+    // param). If this is 0 forever, CU0 never reaches its memory
+    // instruction in the first place (stuck earlier - decode/branch/loop
+    // bug), and bits 17-20 being 0 is simply a consequence, not evidence of
+    // a memory-subsystem bug. If this is 1 but bit17 is still 0, the write
+    // itself genuinely blocks.
+    bool cp0_mem_op_seen = false;
+    // bits 22-24 (Round 11, same investigation): did the decode loop ever
+    // see BARRIER (bit22)? Ever advance its loop counter past the dispatch's
+    // starting resume_pc (bit23)? Ever see HALT (bit24)? Together with
+    // bit21/bit12 (cp0_status_written) these fully characterize WHERE the
+    // decode loop is stuck if bit12 never fires: bit22=1 would mean BARRIER
+    // was hit (which itself returns immediately - a contradiction worth
+    // investigating in its own right if bit12 is still 0); bit23=0 forever
+    // means the loop is stuck re-executing the very first instruction and
+    // never advances at all; bit24=1 means HALT was decoded (which also
+    // returns immediately, so ditto contradiction if bit12=0).
+    bool cp0_barrier_seen   = false;
+    bool cp0_iter_advanced  = false;
+    bool cp0_halt_seen      = false;
+    // bits 25-27 (Round 11b): which dispatch branch does the (apparently
+    // permanently stuck) first instruction take, now that bits 21/22/24
+    // ruled out memory/barrier/halt? Exactly one of these three should be
+    // true if the loop dispatches at all - vector ops are compiled out by
+    // default (RISCV_GPGPU_ENABLE_VECTOR_OPS off), so VBRANCH/VJOIN/ALU are
+    // the only remaining possibilities.
+    bool cp0_branch_seen    = false;
+    bool cp0_join_seen      = false;
+    bool cp0_alu_seen       = false;
     bool launch_seen    = false;
     bool cu0_event_seen = false;
     bool phase1_done    = false;
@@ -268,6 +333,22 @@ inline void barrierCoreN(
                 case 5: cp0_status_written = true; break;
                 case 8: cp0_seed_read      = true; break;
                 case 9: cp0_loop_alive     = true; break;
+                case 10: cp0_mem_req_written = true; break;
+                case 11: cp0_mem_resp_read   = true; break;
+                case 12: cp0_mem_op_seen     = true; break;
+                case 13: cp0_barrier_seen    = true; break;
+                case 14: cp0_iter_advanced   = true; break;
+                case 15: cp0_halt_seen       = true; break;
+                case 0:  cp0_branch_seen     = true; break;
+                case 1:  cp0_join_seen       = true; break;
+                case 2:  cp0_alu_seen        = true; break;
+                default: break;
+            }
+        }
+        if (!arb_debug_in.empty()) {
+            switch (arb_debug_in.read()) {
+                case 1: mem_arbiter_alive = true; break;
+                case 2: mem_arbiter_req0_seen = true; break;
                 default: break;
             }
         }
@@ -341,6 +422,17 @@ inline void barrierCoreN(
         status[14] = sched0_event_written;
         status[15] = cp0_seed_read;
         status[16] = cp0_loop_alive;
+        status[17] = cp0_mem_req_written;
+        status[18] = cp0_mem_resp_read;
+        status[19] = mem_arbiter_alive;
+        status[20] = mem_arbiter_req0_seen;
+        status[21] = cp0_mem_op_seen;
+        status[22] = cp0_barrier_seen;
+        status[23] = cp0_iter_advanced;
+        status[24] = cp0_halt_seen;
+        status[25] = cp0_branch_seen;
+        status[26] = cp0_join_seen;
+        status[27] = cp0_alu_seen;
         if (status != last_status) {
             status_out.write(status);
             last_status = status;
@@ -359,11 +451,12 @@ inline void barrierCore(
     hls::stream<barrier_signal_t> (&signal_out)[NUM_CUS],
     hls::stream<ap_uint<32> >& phase_debug_in,
     hls::stream<ap_uint<4> >&  sched_debug_in,
-    hls::stream<ap_uint<4> >&  cp_debug_in
+    hls::stream<ap_uint<4> >&  cp_debug_in,
+    hls::stream<ap_uint<4> >&  arb_debug_in
 ) {
     barrierCoreN<NUM_CUS>(total_warps, start, status_out,
                           events_in, signal_out, phase_debug_in,
-                          sched_debug_in, cp_debug_in);
+                          sched_debug_in, cp_debug_in, arb_debug_in);
 }
 
 }  // namespace riscv_gpgpu_hls

@@ -408,7 +408,7 @@ create_bd_cell \
 set_property -dict [list \
     CONFIG.PRIMITIVE            {PLL}         \
     CONFIG.PRIM_IN_FREQ         {96.968727}   \
-    CONFIG.CLKOUT1_REQUESTED_OUT_FREQ {150.000} \
+    CONFIG.CLKOUT1_REQUESTED_OUT_FREQ {100.000} \
     CONFIG.USE_LOCKED           {true}         \
     CONFIG.USE_RESET            {false}        \
 ] [get_bd_cells clk_wiz_0]

@@ -1,0 +1,34 @@
+{
+  "evidence_source": "operator_supplied_stdout_summary",
+  "date": "2026-10-18",
+  "board": "KV260",
+  "bitstream_bin_sha256": "a720a3207fe7309ac3edad71895accf3277147ce9a0343328ce6ef5c06e188d4",
+  "runner_sha256": "6a39e8e584673da0935bea6307c61ca04c04b938f71374f72b61c97a014cfdff",
+  "limitations": "Normalized summary, not verbatim stdout. Pre-invocation hashes, not hardware attestation. Shared-address masks only, not per-lane isolation or execution timing.",
+  "result": "PASS",
+  "mode": "shared_address_mask_only",
+  "lane_distinct_proven": false,
+  "epoch_observed": false,
+  "gpu_may_be_running": false,
+  "uncertain": false,
+  "may_have_outstanding": false,
+  "initial_tuple": [6,9,327680,1,0,7],
+  "initial_snapshot_sequence": 5,
+  "initial_retired": 7,
+  "initial_memory": [4387,4387],
+  "session_count": 30,
+  "offsets": [0,4,252,272,316,336,256,260,264,268,320,324,328,332],
+  "runs": [
+    {"mask":1,"ok":true,"status":6,"pending_at_completion":1,"polls":2,"snapshot_sequence":8,"retired":8,"valid_mask":16383,"actual":[4387,4387,3489661442,3489661699,3489661956,3489662213,801,3489662727,3489662984,3489663241,802,3489663755,3489664012,3489664269]},
+    {"mask":2,"ok":true,"status":6,"pending_at_completion":1,"polls":2,"snapshot_sequence":11,"retired":8,"valid_mask":16383,"actual":[4387,4387,3489726978,3489727235,3489727492,3489727749,801,3489728263,3489728520,3489728777,802,3489729291,3489729548,3489729805]},
+    {"mask":4,"ok":true,"status":6,"pending_at_completion":1,"polls":2,"snapshot_sequence":14,"retired":8,"valid_mask":16383,"actual":[4387,4387,3489792514,3489792771,3489793028,3489793285,801,3489793799,3489794056,3489794313,802,3489794827,3489795084,3489795341]},
+    {"mask":8,"ok":true,"status":6,"pending_at_completion":1,"polls":2,"snapshot_sequence":17,"retired":8,"valid_mask":16383,"actual":[4387,4387,3489858050,3489858307,3489858564,3489858821,801,3489859335,3489859592,3489859849,802,3489860363,3489860620,3489860877]},
+    {"mask":5,"ok":true,"status":6,"pending_at_completion":1,"polls":2,"snapshot_sequence":20,"retired":8,"valid_mask":16383,"actual":[4387,4387,3489923586,3489923843,3489924100,3489924357,801,3489924871,3489925128,3489925385,802,3489925899,3489926156,3489926413]},
+    {"mask":10,"ok":true,"status":6,"pending_at_completion":1,"polls":2,"snapshot_sequence":23,"retired":8,"valid_mask":16383,"actual":[4387,4387,3489989122,3489989379,3489989636,3489989893,801,3489990407,3489990664,3489990921,802,3489991435,3489991692,3489991949]},
+    {"mask":15,"ok":true,"status":6,"pending_at_completion":1,"polls":2,"snapshot_sequence":26,"retired":8,"valid_mask":16383,"actual":[4387,4387,3490054658,3490054915,3490055172,3490055429,801,3490055943,3490056200,3490056457,802,3490056971,3490057228,3490057485]}
+  ],
+  "retained_terminal": {
+    "status":6,"pending":9,"ack":1703936,"snapshot_sequence":26,
+    "retired":8,"loader_status":1,"entry":0,"words":8
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "evidence_source": "operator_supplied_stdout",
+  "date": "2026-10-18",
+  "board": "KV260",
+  "runner_sha256": "01603545afff7129758b66bd68d5e28b2b3109807866e563a87d3866fdfd6b7a",
+  "bitstream_bin_sha256": "a720a3207fe7309ac3edad71895accf3277147ce9a0343328ce6ef5c06e188d4",
+  "limitations": "Pre-invocation artifact hashes, not hardware attestation. One controlled idle reset/relaunch; epoch is not observed; not legacy hang resolution or multiwarp qualification.",
+  "output": {
+    "result":"PASS","phase":"complete","error":"none","runtime_error":-1,
+    "gpu_may_be_running":false,"uncertain":false,"may_have_outstanding":false,
+    "last_address":1610612740,"transport_error":0,"status":6,"status_valid":true,
+    "pending":1,"pending_valid":true,"ack":327680,"ack_valid":true,
+    "completion_valid":true,"completion_status":6,"completion_pending":1,"polls":2,
+    "snapshot_valid":true,"retired":7,"snapshot_sequence":5,
+    "poison_valid_mask":3,"poison":[3735929054,3405691582],
+    "memory_valid_mask":3,"memory":[4387,4387],
+    "sessions":[
+      {"phase":"initial_terminal","worker_pid":7395,"uncertain":false,"may_have_outstanding":false,"reads":15,"writes":0,"suppressed_irq_clears":0,"observed_mask":1023,"observed":[1296257793,65536,15,1279545905,6,9,131072,1,0,7]},
+      {"phase":"old_memory","worker_pid":7396,"uncertain":false,"may_have_outstanding":false,"reads":2,"writes":0,"suppressed_irq_clears":0,"observed_mask":0,"observed":[0,0,0,0,0,0,0,0,0,0]},
+      {"phase":"reset_discovery","worker_pid":7397,"uncertain":false,"may_have_outstanding":false,"reads":34,"writes":1,"suppressed_irq_clears":0,"observed_mask":1023,"observed":[1296257793,65536,15,1279545905,0,0,196608,1,0,7]},
+      {"phase":"poison","worker_pid":7398,"uncertain":false,"may_have_outstanding":false,"reads":2,"writes":2,"suppressed_irq_clears":0,"observed_mask":0,"observed":[0,0,0,0,0,0,0,0,0,0]},
+      {"phase":"launch_discovery","worker_pid":7399,"uncertain":false,"may_have_outstanding":false,"reads":64,"writes":32,"suppressed_irq_clears":0,"observed_mask":1023,"observed":[1296257793,65536,15,1279545905,6,1,327680,1,0,7]},
+      {"phase":"final_memory","worker_pid":7400,"uncertain":false,"may_have_outstanding":false,"reads":2,"writes":0,"suppressed_irq_clears":0,"observed_mask":0,"observed":[0,0,0,0,0,0,0,0,0,0]}
+    ],
+    "initial_valid":true,"initial_tuple":[6,9,131072,1,0,7],
+    "initial_enabled":1,"initial_enabled_valid":true,
+    "old_snapshot_mask":15,"old_snapshot_before":2,"old_snapshot_after":2,
+    "old_snapshot_sequence":2,"old_retired":7,"old_memory_mask":3,"old_memory":[4387,4387],
+    "reset_valid":true,"reset_tuple":[0,0,196608,1,0,7],
+    "reset_enabled":0,"reset_enabled_valid":true,"epoch_observed":false
+  }
+}

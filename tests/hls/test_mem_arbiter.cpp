@@ -6,11 +6,9 @@
 // outside both existing blocks. Formalizes the smoke test written during
 // SS10.9's implementation pass (SS10.12) into real GTest coverage.
 //
-// Honest limitation, stated in the tests below rather than glossed over:
-// at NUM_CUS=1 (the only configured value, matching every other synthesized
-// config in this project so far), there is only one request source, so
-// true round-robin fairness among multiple CUs is NOT exercised here -
-// only the single-source forwarding/routing path is.
+// Legacy stream-helper tests: forwarding/routing, not finite-FIFO backpressure
+// or full free-running wrapper coverage. Modular smoke tests cover the new
+// explicit-state arbiter separately; they do not replace these regressions.
 
 #include <gtest/gtest.h>
 
@@ -23,8 +21,10 @@ TEST(MemArbiter, ArbitrateOnceIsANoOpWhenNothingIsPending) {
     hls::stream<mem_req_t> req_in[NUM_CUS];
     hls::stream<mem_req_t> mem_req_out;
 
-    EXPECT_FALSE(arb.arbitrateOnce(req_in, mem_req_out))
+    bool req0_seen = true;
+    EXPECT_FALSE(arb.arbitrateOnce(req_in, mem_req_out, req0_seen))
         << "must not block/hang when every input stream is empty";
+    EXPECT_FALSE(req0_seen);
     EXPECT_TRUE(mem_req_out.empty());
 }
 
@@ -46,7 +46,9 @@ TEST(MemArbiter, RequestForwardedUntouched) {
     req.is_write = true; req.write_data = 0xCAFEBABE;
     req_in[0].write(req);
 
-    ASSERT_TRUE(arb.arbitrateOnce(req_in, mem_req_out));
+    bool req0_seen = false;
+    ASSERT_TRUE(arb.arbitrateOnce(req_in, mem_req_out, req0_seen));
+    EXPECT_TRUE(req0_seen);
     ASSERT_FALSE(mem_req_out.empty());
     mem_req_t fwd = mem_req_out.read();
 

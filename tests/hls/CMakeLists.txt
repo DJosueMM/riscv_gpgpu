@@ -51,6 +51,67 @@ if(NOT DEFINED XILINX_HLS_INCLUDE)
     endif()
 endif()
 
+if(BUILD_TESTS AND XILINX_HLS_INCLUDE)
+    add_executable(test_modular_runtime_system modular/runtime_system_tb.cpp)
+    target_include_directories(test_modular_runtime_system PRIVATE
+        ${CMAKE_SOURCE_DIR}/hls/src ${XILINX_HLS_INCLUDE})
+    target_link_libraries(test_modular_runtime_system PRIVATE modular_runtime_lib)
+    foreach(variant local ddr)
+        if(variant STREQUAL "local")
+            set(_artifact_dir "${CMAKE_SOURCE_DIR}/build/modular_sentinel")
+            set(_data_base "0x1000")
+        else()
+            set(_artifact_dir "${CMAKE_SOURCE_DIR}/build/modular_sentinel_ddr")
+            set(_data_base "0x60000000")
+        endif()
+        add_test(NAME modular_runtime_artifact_${variant}_check
+            COMMAND ${CMAKE_COMMAND} -E env --unset=LD_LIBRARY_PATH --unset=LD_PRELOAD
+            /usr/bin/python3 -I ${CMAKE_SOURCE_DIR}/scripts/build_modular_sentinel.py
+            --output-dir ${_artifact_dir} --data-base ${_data_base} --check)
+        set_tests_properties(modular_runtime_artifact_${variant}_check PROPERTIES
+            TIMEOUT 30 FIXTURES_SETUP modular_image_${variant} LABELS "modular;runtime")
+        add_test(NAME modular_runtime_system_${variant}
+            COMMAND test_modular_runtime_system ${_artifact_dir}/modular_sentinel.hex ${_data_base})
+        set_tests_properties(modular_runtime_system_${variant} PROPERTIES
+            TIMEOUT 30 FIXTURES_REQUIRED modular_image_${variant} LABELS "modular;runtime;hls")
+    endforeach()
+    foreach(unit stage arbiter)
+        add_executable(test_modular_${unit}_smoke
+            modular/smoke_tops.cpp modular/smoke_tb.cpp)
+        target_include_directories(test_modular_${unit}_smoke PRIVATE
+            ${CMAKE_SOURCE_DIR}/hls/src ${XILINX_HLS_INCLUDE})
+        if(unit STREQUAL "stage")
+            target_compile_definitions(test_modular_${unit}_smoke PRIVATE SMOKE_STAGE)
+        endif()
+        add_test(NAME modular_${unit}_smoke COMMAND test_modular_${unit}_smoke)
+        set_tests_properties(modular_${unit}_smoke PROPERTIES
+            TIMEOUT 20 LABELS "hls;modular;smoke")
+    endforeach()
+    add_executable(test_modular_lsu_smoke
+        modular/lsu_smoke_top.cpp modular/lsu_smoke_tb.cpp)
+    target_include_directories(test_modular_lsu_smoke PRIVATE
+        ${CMAKE_SOURCE_DIR}/hls/src ${XILINX_HLS_INCLUDE})
+    add_test(NAME modular_lsu_smoke COMMAND test_modular_lsu_smoke)
+    set_tests_properties(modular_lsu_smoke PROPERTIES
+        TIMEOUT 20 LABELS "hls;modular;smoke")
+    foreach(unit core csr router system)
+        add_executable(test_modular_${unit}_smoke
+            modular/${unit}_smoke_top.cpp modular/${unit}_smoke_tb.cpp)
+        target_include_directories(test_modular_${unit}_smoke PRIVATE
+            ${CMAKE_SOURCE_DIR}/hls/src ${XILINX_HLS_INCLUDE})
+        add_test(NAME modular_${unit}_smoke COMMAND test_modular_${unit}_smoke)
+        set_tests_properties(modular_${unit}_smoke PROPERTIES
+            TIMEOUT 120 LABELS "hls;modular;smoke")
+    endforeach()
+    add_executable(test_modular_multi_core_smoke
+        modular/multi_core_smoke_top.cpp modular/multi_core_smoke_tb.cpp)
+    target_include_directories(test_modular_multi_core_smoke PRIVATE
+        ${CMAKE_SOURCE_DIR}/hls/src ${XILINX_HLS_INCLUDE})
+    add_test(NAME modular_multi_core_smoke COMMAND test_modular_multi_core_smoke)
+    set_tests_properties(modular_multi_core_smoke PROPERTIES
+        TIMEOUT 30 LABELS "hls;modular;multi-core;smoke")
+endif()
+
 if(BUILD_TESTS AND GTest_FOUND AND XILINX_HLS_INCLUDE)
     add_executable(test_hls_data_structures test_hls_data_structures.cpp)
     target_include_directories(test_hls_data_structures PRIVATE

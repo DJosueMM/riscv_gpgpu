@@ -108,4 +108,24 @@ if(BUILD_TESTS)
         MABI ilp32
         FPGA_LINK
     )
+    # Diagnostic-only: 3 ALU instructions + HALT, still no memory access -
+    # isolates whether the decode loop can advance past its FIRST instruction
+    # at all (kria_sentinel_nomem only ever dispatches one instruction).
+    add_riscv_kernel(kria_sentinel_multi_nomem_ddr
+        SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/kernels/kria_sentinel_multi_nomem.cpp"
+        ENTRY kria_sentinel_multi_nomem
+        MARCH rv32imf
+        MABI ilp32
+        FPGA_LINK
+    )
+    # Diagnostic-only: exact LUI/ADDI/LUI prefix of the real kria_sentinel
+    # kernel (builds the same value+address constants) but WITHOUT the SW
+    # that follows, then HALT - isolates LUI decode from the SW/memory path.
+    add_riscv_kernel(kria_sentinel_lui_nomem_ddr
+        SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/kernels/kria_sentinel_lui_nomem.cpp"
+        ENTRY kria_sentinel_lui_nomem
+        MARCH rv32imf
+        MABI ilp32
+        FPGA_LINK
+    )
 endif()

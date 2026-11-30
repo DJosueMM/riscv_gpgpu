@@ -1,0 +1,65 @@
+{
+  "date": "2026-10-18",
+  "evidence_source": "local_native_tests_and_static_cross_builds",
+  "physical_execution": false,
+  "board_device_sudo_actions": false,
+  "existing_source_rtl_hls_package_cmake_modified": false,
+  "mode": "shared_address_mask_only",
+  "lane_distinct_proven": false,
+  "epoch_observed": false,
+  "limitation": "All core GPRs are zero-initialized in every lane. No lane-ID register/instruction is exposed through singleCoreSystemTick. SLLI is supported but cannot create lane identity. Board DDR values cannot prove active/inactive lane participation; the native real HLS model separately proves packet lane tags and inactive GPR preservation.",
+  "required_initial_boundary": {
+    "identity": [1296257793, 65536, 15, 1279545905],
+    "status_enable_pending": [6, 1, 9],
+    "ack": 327680,
+    "loader_status_entry_words": [1, 0, 7],
+    "snapshot_sequence_low_high_sequence": [5, 7, 0, 5],
+    "ddr_old_words": [4387, 4387]
+  },
+  "masks": [1, 2, 4, 8, 5, 10, 15],
+  "reset_sequences": [6, 9, 12, 15, 18, 21, 24],
+  "start_sequences": [7, 10, 13, 16, 19, 22, 25],
+  "snapshot_sequences": [8, 11, 14, 17, 20, 23, 26],
+  "retired_each_run": 8,
+  "native_policy": {
+    "result": "PASS",
+    "cases": 2502,
+    "checks": 3726900,
+    "injected_transport_operations": 1389,
+    "successful_trace_reads": 1053,
+    "successful_trace_writes": 336,
+    "sequential_sessions": 30,
+    "asan_ubsan": "PASS_same_counts"
+  },
+  "python_cli_json_tests": 9,
+  "sanitized_python_cli_json_tests": 9,
+  "python_vector_verification_tests": 8,
+  "independent_rv32i_assembly": "PASS_exact_8_words_no_relocations",
+  "actual_native_hls_system": {
+    "implementation": "riscv_gpgpu_hls::modular::singleCoreSystemTick",
+    "result": "PASS",
+    "masks": 7,
+    "checks": 3583,
+    "tagged_requests": 36,
+    "logical_ticks": 661,
+    "requests_per_mask": [3, 3, 3, 3, 6, 6, 12],
+    "peer_models": "finite fixed ROM and delayed response DDR; no seeded registers or mocked instruction/core outputs",
+    "not_proven": ["RTL", "AXI", "physical_DDR", "physical_epoch", "lane_distinct_addresses"]
+  },
+  "unchanged_regressions": {
+    "relaunch": {"result": "PASS", "cases": 675, "checks": 50520, "injections": 151},
+    "sentinel": {"result": "PASS", "cases": 192, "checks": 13462, "injections": 107}
+  },
+  "static_aarch64": {
+    "built": true,
+    "executed": false,
+    "transferred": false,
+    "runner": "build/modular_board_lane/modular_board_lane_aarch64",
+    "runner_sha256": "6a39e8e584673da0935bea6307c61ca04c04b938f71374f72b61c97a014cfdff",
+    "fixtures": "build/modular_board_lane/test_modular_board_lane_aarch64",
+    "fixtures_sha256": "4f6c43c0d3fe6ca25fae6fdfb5f4baac675bc5d568812c2238e0e65d5be9321b"
+  },
+  "hls_native_binary_sha256": "5f097ca395e5c5669a6c0f6f61358e628131fc4d1e03e36a118c236af744b2b8",
+  "generated_mock_fixtures": "build/modular_board_lane/mock_fixtures.jsonl",
+  "reproduce": "bash scripts/build_modular_board_lane.sh"
+}

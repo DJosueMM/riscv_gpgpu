@@ -1,0 +1,38 @@
+# Kria Deployment Report
+
+- Date: 2026-09-07 00:29 UTC
+- Source commit: `fc2703867056e2d06cff69bef3dc0feeb5f00b22`
+- Source tree: DIRTY
+- Board: ubuntu@kria
+- Model: ZynqMP KV260 revB
+- Kernel: Linux kria 5.15.0-1027-xilinx-zynqmp #31-Ubuntu SMP Wed Feb 21 04:33:09 UTC 2024 aarch64 aarch64 aarch64 GNU/Linux
+- Command line:  root=LABEL=writable rootwait earlycon console=ttyPS1,115200 console=tty1 clk_ignore_unused uio_pdrv_genirq.of_id=generic-uio xilinx_tsn_ep.st_pcp=4 cma=1000M 
+- Bitstream: gpgpu_system_wrapper.bit.bin
+- Bitstream SHA-256: `eb929560617a93afad0dc8f8cf5bfb63d229f50caafd64731c47e0bd64af424f`
+- Kernel ELF: kria_sentinel_ddr.elf
+- Kernel SHA-256: `434cd6a87598b0b34cda9f058002aac7b7c310d65dbd757f0eb423224a86a387`
+- Test: kria_first_kernel_test
+- Test SHA-256: `e1821840edb4c1cf8a1a23e9b68451aa3ecc41d7a61a34d04f0ca533ac9ba3c4`
+- Hardware metadata: gpgpu_system.hwh
+- Hardware metadata SHA-256: `17967c3a5c3d52f26733e6d5d7fd50059dd84972d231c5ebc9d1ce5185d6f96c`
+- Required marker: `PASS: KRIA_FIRST_KERNEL`
+- Result: **FAILED**
+
+## Test output
+
+```
+Time taken to load BIN is 136.000000 Milli Seconds
+BIN FILE loaded through FPGA manager successfully
+KRIA_FIRST_KERNEL region=ddr physical_base=0x60000000 result_offset=0x00010000
+mapped scheduler-control [0xa0000000,0xa0001000)
+mapped scheduler-pointers [0xa0010000,0xa0011000)
+mapped memory-control [0xa0020000,0xa0021000)
+mapped scheduler-status [0xa0030000,0xa0031000)
+mapped ddr [0x60000000,0x64000000)
+PT_LOAD vaddr=0x60000000 filesz=24 memsz=24 readback=OK
+program=0x60000000 words=6 regs=0x60100000 result=0x60010000 poison=0xdeadbeef
+control after launch scheduler_ap=0x00000001 start_r=0x00000001 memory_ap=0x00000081 status=0x00098fd1
+status ready_seen=0 busy_seen=1 done=0 fault=0 elapsed_ms=10001 actual=0xdeadbeef final_status=0x00098fd1
+FAIL: KRIA_FIRST_KERNEL expected=0x47504750 actual=0xdeadbeef done=0 fault=0
+Connection to 192.168.0.83 closed.
+```
