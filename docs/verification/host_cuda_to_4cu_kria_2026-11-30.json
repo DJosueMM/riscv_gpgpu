@@ -1,0 +1,473 @@
+{
+  "pipeline": "CUDA_CU_TO_PTX32_TO_RV32I_TO_4CU_GPGPU",
+  "target": "both",
+  "kernels_executed": 4,
+  "all_passed": true,
+  "reports": [
+    {
+      "kernel_name": "vector_add",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/gpgpu_kernels.cu",
+      "word_count": 25,
+      "spec_path": "/mnt/riscv_gpgpu/build/cuda_fpga_run/vector_add.spec",
+      "thread_bases": [
+        0,
+        16,
+        32,
+        48
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 400,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 100,
+            "cu_retired": [
+              25,
+              25,
+              25,
+              25
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 1,
+            "thread_base": 16,
+            "status": "0xf06",
+            "total_retired": 100,
+            "cu_retired": [
+              25,
+              25,
+              25,
+              25
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 2,
+            "thread_base": 32,
+            "status": "0xf06",
+            "total_retired": 100,
+            "cu_retired": [
+              25,
+              25,
+              25,
+              25
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 3,
+            "thread_base": 48,
+            "status": "0xf06",
+            "total_retired": 100,
+            "cu_retired": [
+              25,
+              25,
+              25,
+              25
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          3000,
+          3010,
+          3020,
+          3030,
+          3040,
+          3050,
+          3060,
+          3070
+        ],
+        "verified_words": 64,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 400,
+        "total_polls_all_blocks": 106,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 27,
+            "total_retired": 100,
+            "cu_retired": [
+              25,
+              25,
+              25,
+              25
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 1,
+            "thread_base": 16,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 26,
+            "total_retired": 100,
+            "cu_retired": [
+              25,
+              25,
+              25,
+              25
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 2,
+            "thread_base": 32,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 26,
+            "total_retired": 100,
+            "cu_retired": [
+              25,
+              25,
+              25,
+              25
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 3,
+            "thread_base": 48,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 27,
+            "total_retired": 100,
+            "cu_retired": [
+              25,
+              25,
+              25,
+              25
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          3000,
+          3010,
+          3020,
+          3030,
+          3040,
+          3050,
+          3060,
+          3070
+        ],
+        "verified_words": 64,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "saxpy_grid_stride",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/gpgpu_kernels.cu",
+      "word_count": 29,
+      "spec_path": "/mnt/riscv_gpgpu/build/cuda_fpga_run/saxpy_grid_stride.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 248,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 248,
+            "cu_retired": [
+              62,
+              62,
+              62,
+              62
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          500,
+          549,
+          598,
+          647,
+          696,
+          745,
+          794,
+          843
+        ],
+        "verified_words": 64,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 248,
+        "total_polls_all_blocks": 63,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 63,
+            "total_retired": 248,
+            "cu_retired": [
+              62,
+              62,
+              62,
+              62
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          500,
+          549,
+          598,
+          647,
+          696,
+          745,
+          794,
+          843
+        ],
+        "verified_words": 64,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "stencil_3tap_grid_stride",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/gpgpu_kernels.cu",
+      "word_count": 28,
+      "spec_path": "/mnt/riscv_gpgpu/build/cuda_fpga_run/stencil_3tap_grid_stride.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 256,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 256,
+            "cu_retired": [
+              64,
+              64,
+              64,
+              64
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          424,
+          448,
+          468,
+          484,
+          504,
+          528,
+          548,
+          564
+        ],
+        "verified_words": 64,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 256,
+        "total_polls_all_blocks": 70,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 70,
+            "total_retired": 256,
+            "cu_retired": [
+              64,
+              64,
+              64,
+              64
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          424,
+          448,
+          468,
+          484,
+          504,
+          528,
+          548,
+          564
+        ],
+        "verified_words": 64,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "xorshift32_grid_stride",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/gpgpu_kernels.cu",
+      "word_count": 51,
+      "spec_path": "/mnt/riscv_gpgpu/build/cuda_fpga_run/xorshift32_grid_stride.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 624,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 624,
+            "cu_retired": [
+              156,
+              156,
+              156,
+              156
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          3535818631,
+          3473320581,
+          3608568446,
+          1976460794,
+          1198994404,
+          24270982,
+          1398709778,
+          2566220405
+        ],
+        "verified_words": 64,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 624,
+        "total_polls_all_blocks": 102,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 102,
+            "total_retired": 624,
+            "cu_retired": [
+              156,
+              156,
+              156,
+              156
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          3535818631,
+          3473320581,
+          3608568446,
+          1976460794,
+          1198994404,
+          24270982,
+          1398709778,
+          2566220405
+        ],
+        "verified_words": 64,
+        "mismatch_count": 0
+      }
+    }
+  ]
+}

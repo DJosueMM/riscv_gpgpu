@@ -53,6 +53,61 @@ Verified end-to-end on the exact 4-CU RTL (`modular_multi_kv260_wrapper` + `modu
   - **Test 4 (`xorshift_hash_64`)**: `ok=true`, `polls=112`, `total_retired=752`, `cu_retired=[188,188,188,188]`, `cu_status=[2,2,2,2]`, `verified_words=64` (all 64 4-round XORShift32 + Golden-Ratio cipher/hash elements verified in physical DDR at `0x60000D00..0x60000DFC`, first 16: `[3535818631, 3473320581, 3608568446, 1976460794, ..., 3965236999]`).
   - **`final_reset`**: `SOFTRESET` returns all 4 CUs to clean idle (`status=0`, `pending=0`), allowing immediate back-to-back re-execution (`RUN2_EXIT_CODE = 0`).
 
+### End-to-End Host CUDA (`.cu`) $\rightarrow$ PTX32 $\rightarrow$ RV32I $\rightarrow$ 4-CU Physical Kria KV260 Pipeline (`kria-84`) — PASS
+
+- Host Compiler: [scripts/compile_cuda_to_rv32.py](../../scripts/compile_cuda_to_rv32.py) (`clang-21 --cuda-device-only -m32 --cuda-gpu-arch=sm_70 -O2` $\rightarrow$ PTX32 $\rightarrow$ RV32I linear-scan lowering $\rightarrow$ `clang-21 --target=riscv32-unknown-elf -march=rv32i` + `ld.lld-21`)
+- CUDA Showcase Source: [cuda_demo/gpgpu_kernels.cu](../../cuda_demo/gpgpu_kernels.cu)
+- Generic 4-CU Supervised Launcher: `modular_cuda_launch` / `modular_cuda_launch_aarch64` ([driver/src/modular_cuda_launch.h](../../driver/src/modular_cuda_launch.h), [driver/src/modular_cuda_launch_flow.cpp](../../driver/src/modular_cuda_launch_flow.cpp))
+- Single-Command Host Runner: [scripts/run_cuda_on_fpga.py](../../scripts/run_cuda_on_fpga.py)
+- Captured Physical Artifact: [docs/verification/host_cuda_to_4cu_kria_2026-11-30.json](host_cuda_to_4cu_kria_2026-11-30.json)
+
+| CUDA Kernel (`cuda_demo/gpgpu_kernels.cu`) | Compiled RV32I Words | Launch Geometry (`CFG_AUTOSEED`) | Retired / CU | Total Retired (4 CUs) | Physical Kria Polls | Verified DDR Output Words | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `vector_add` | `25` words | 4 blocks $\times$ 16 threads (`THREAD_BASES = 0, 16, 32, 48`) | `25` / block (`100` total/CU) | `400` (`100` $\times$ 4 blocks) | `108` (`27` / block) | `64 / 64` (`0` mismatches) | **PASS** |
+| `saxpy_grid_stride` | `29` words | 1 block $\times$ 16 threads, 4 grid-stride loop iterations/thread | `62` | `248` | `62` | `64 / 64` (`0` mismatches) | **PASS** |
+| `stencil_3tap_grid_stride` | `28` words | 1 block $\times$ 16 threads, 4 grid-stride loop iterations/thread (negative PTX offsets `[%r24+-8]`, `[%r24+-4]`) | `64` | `256` | `69` | `64 / 64` (`0` mismatches) | **PASS** |
+| `xorshift32_grid_stride` | `51` words | 1 block $\times$ 16 threads, 4 grid-stride loop iterations/thread (unrolled 4-round XORShift32 + Golden-Ratio cipher) | `156` | `624` | `103` | `64 / 64` (`0` mismatches) | **PASS** |
+
+### Rodinia CUDA Benchmark Suite (16 Kernels) & Multi-Hop BFS Campaign on 4-CU Physical Kria KV260 (`kria-84`) — PASS
+
+- Rodinia CUDA Source: [cuda_demo/rodinia_kernels.cu](../../cuda_demo/rodinia_kernels.cu)
+- Single-Command Runner: `python3 scripts/run_cuda_on_fpga.py --all-rodinia --bfs-campaign --target both`
+- Captured Physical Artifacts:
+  - [docs/verification/rodinia_full_4cu_kria_2026-11-30.json](rodinia_full_4cu_kria_2026-11-30.json)
+  - [docs/verification/rodinia_4cu_kria_2026-11-30.json](rodinia_4cu_kria_2026-11-30.json)
+
+#### Part A: 16 Rodinia CUDA Kernels (6 BFS Graph Variants + 10 Core Rodinia Domains)
+
+| # | Rodinia Benchmark / Variant | CUDA Kernel (`cuda_demo/rodinia_kernels.cu`) | Compiled RV32I Words | Retired / CU | Total Retired (4 CUs) | Physical Kria Polls | Verified DDR Regions / Words | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | **BFS — Kernel 1 (1-Edge Push)** | `rodinia_bfs_step` | `60` words | `165` | `660` | `163` | `3` regions / `192` words (`0` mismatches) | **PASS** |
+| 2 | **BFS — Kernel 2 (Mask/Visited Commit)** | `rodinia_bfs_mask_update` | `40` words | `97` | `388` | `92` | `3` regions / `192` words (`0` mismatches) | **PASS** |
+| 3 | **BFS — 2-Edge CSR Frontier Push** | `rodinia_bfs_push_2edge` | `86` words | `260` | `1,040` | `252` | `3` regions / `192` words (`0` mismatches) | **PASS** |
+| 4 | **BFS — Bottom-Up / Pull (2-Parent)** | `rodinia_bfs_pull_2parent` | `95` words | `293` | `1,172` | `241` | `2` regions / `128` words (`0` mismatches) | **PASS** |
+| 5 | **BFS — Shortest-Path Parent Tree** | `rodinia_bfs_parent_tree` | `69` words | `195` | `780` | `194` | `4` regions / `256` words (`0` mismatches) | **PASS** |
+| 6 | **BFS / SSSP — Weighted Bellman-Ford** | `rodinia_bfs_weighted_relax` | `59` words | `158` | `632` | `156` | `3` regions / `192` words (`0` mismatches) | **PASS** |
+| 7 | **HotSpot (1D Thermal Diffusion)** | `rodinia_hotspot_1d` | `40` words | `94` | `376` | `93` | `1` region / `64` words (`0` mismatches) | **PASS** |
+| 8 | **Needleman-Wunsch (DNA Wavefront)** | `rodinia_nw_anti_diagonal` | `54` words | `132` | `528` | `118` | `1` region / `64` words (`0` mismatches) | **PASS** |
+| 9 | **Gaussian Elimination (Fan2 Row/RHS)** | `rodinia_gaussian_fan2` | `51` words | `114` | `456` | `115` | `2` regions / `128` words (`0` mismatches) | **PASS** |
+| 10 | **PathFinder (Shortest-Path DP)** | `rodinia_pathfinder_dynprog` | `44` words | `110` | `440` | `99` | `1` region / `64` words (`0` mismatches) | **PASS** |
+| 11 | **SRAD (Speckle Anisotropic Diffusion)** | `rodinia_srad_speckle` | `60` words | `162` | `648` | `148` | `1` region / `64` words (`0` mismatches) | **PASS** |
+| 12 | **Backpropagation (Momentum Weight Adjust)** | `rodinia_backprop_weight_adjust` | `51` words | `114` | `456` | `111` | `2` regions / `128` words (`0` mismatches) | **PASS** |
+| 13 | **K-Means (2D L1 Cluster Assignment)** | `rodinia_kmeans_assign_2d` | `64` words | `172` | `688` | `133` | `2` regions / `128` words (`0` mismatches) | **PASS** |
+| 14 | **k-Nearest Neighbors (3D L1 Distance)** | `rodinia_knn_distance_l1` | `52` words | `127` | `508` | `109` | `1` region / `64` words (`0` mismatches) | **PASS** |
+| 15 | **LUD (LU Schur Perimeter Update)** | `rodinia_lud_perimeter_update` | `42` words | `96` | `384` | `90` | `1` region / `64` words (`0` mismatches) | **PASS** |
+| 16 | **LavaMD (Short-Range Pair Force)** | `rodinia_lavamd_pair_force` | `45` words | `105` | `420` | `93` | `1` region / `64` words (`0` mismatches) | **PASS** |
+| **Total** | **All 16 Rodinia Kernels** | **`912` words** | **`2,394` / CU** | **`9,576` warp insts (`38,304` lane ops)** | **`2,207` polls** | **`31` regions / `1,984` words (`0` mismatches)** | **PASS** |
+
+#### Part B: Multi-Hop Iterative BFS Convergence Campaign (`rodinia_bfs_push_2edge` $\leftrightarrow$ `rodinia_bfs_mask_update`)
+
+| Graph Topology (`N = 64` nodes) | BFS Hops to Convergence | Physical Kria Kernel Launches | Total Retired on Kria (4 CUs) | Total Kria Polls | Nodes Visited | Final Distance Histogram (`cost -> count`) | Verified DDR Words | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `layered_pipeline_4level` | `4` hops | `8` launches (`4` $\times$ K1 + `4` $\times$ K2) | `5,712` | `1,419` | `64 / 64` | `{0: 16, 1: 16, 2: 16, 3: 16}` | `1,536` (`0` mismatches) | **PASS** |
+| `binary_tree_fanout` | `3` hops | `6` launches (`3` $\times$ K1 + `3` $\times$ K2) | `4,284` | `1,048` | `32 / 64` | `{0: 8, 1: 16, 2: 8}` | `1,152` (`0` mismatches) | **PASS** |
+| `diamond_shortcuts_dag` | `4` hops | `8` launches (`4` $\times$ K1 + `4` $\times$ K2) | `5,712` | `1,366` | `32 / 64` | `{0: 8, 1: 12, 2: 8, 3: 4}` | `1,536` (`0` mismatches) | **PASS** |
+| `grid_2d_8x8_wavefront` | `2` hops | `4` launches (`2` $\times$ K1 + `2` $\times$ K2) | `2,856` | `702` | `16 / 64` | `{0: 8, 1: 8}` | `768` (`0` mismatches) | **PASS** |
+| **Total BFS Campaign** | **`13` hops** | **`26` Kria launches** | **`18,564` warp insts (`74,256` lane ops)** | **`4,535` polls** | **4 Topologies** | **Full Frontier Convergence (`mask == 0`)** | **`4,992` words (`0` mismatches)** | **PASS** |
+
 ---
 
 ## Historical Legacy Deployment Report — 2026-09-06

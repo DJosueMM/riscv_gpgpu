@@ -27,7 +27,17 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_executable(modular_board_multi_cu modular_board_multi_cu.cpp)
     target_link_libraries(modular_board_multi_cu PRIVATE
         modular_board_multi_cu_lib modular_linux_transport_lib)
+    add_library(modular_cuda_launch_lib STATIC modular_cuda_launch_flow.cpp)
+    target_link_libraries(modular_cuda_launch_lib PUBLIC modular_board_sentinel_lib)
+    add_executable(modular_cuda_launch modular_cuda_launch.cpp)
+    target_link_libraries(modular_cuda_launch PRIVATE
+        modular_cuda_launch_lib modular_linux_transport_lib)
     if(BUILD_TESTS)
+        add_executable(test_modular_cuda_launch ../../tests/test_modular_cuda_launch.cpp)
+        target_link_libraries(test_modular_cuda_launch PRIVATE modular_cuda_launch_lib)
+        add_test(NAME modular_cuda_launch_tests COMMAND test_modular_cuda_launch)
+        set_tests_properties(modular_cuda_launch_tests PROPERTIES
+            TIMEOUT 30 LABELS "modular;runtime;linux;cuda")
         add_executable(test_modular_board_multi_cu ../../tests/test_modular_board_multi_cu.cpp)
         target_link_libraries(test_modular_board_multi_cu PRIVATE modular_board_multi_cu_lib)
         add_test(NAME modular_board_multi_cu_tests COMMAND test_modular_board_multi_cu)
@@ -55,6 +65,11 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
             ${PROJECT_SOURCE_DIR}/tests/test_modular_csr_probe.py)
         set_tests_properties(modular_csr_probe_tests PROPERTIES
             TIMEOUT 30 LABELS "modular;runtime;linux")
+        add_test(NAME cuda_to_rv32_pipeline_tests COMMAND
+            ${Python3_EXECUTABLE} -I
+            ${PROJECT_SOURCE_DIR}/tests/test_compile_cuda_to_rv32.py)
+        set_tests_properties(cuda_to_rv32_pipeline_tests PROPERTIES
+            TIMEOUT 60 LABELS "modular;compiler;cuda")
     endif()
 endif()
 if(BUILD_TESTS)

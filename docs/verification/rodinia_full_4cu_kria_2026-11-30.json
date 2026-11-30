@@ -1,0 +1,1613 @@
+{
+  "pipeline": "CUDA_CU_TO_PTX32_TO_RV32I_TO_4CU_GPGPU",
+  "target": "both",
+  "kernels_executed": 16,
+  "all_passed": true,
+  "reports": [
+    {
+      "kernel_name": "rodinia_bfs_step",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 60,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_bfs_step.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 660,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 660,
+            "cu_retired": [
+              165,
+              165,
+              165,
+              165
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "verified_regions": 3,
+        "verified_words": 192,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 660,
+        "total_polls_all_blocks": 163,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 163,
+            "total_retired": 660,
+            "cu_retired": [
+              165,
+              165,
+              165,
+              165
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "verified_regions": 3,
+        "verified_words": 192,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rodinia_bfs_mask_update",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 40,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_bfs_mask_update.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 388,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 388,
+            "cu_retired": [
+              97,
+              97,
+              97,
+              97
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1
+        ],
+        "verified_regions": 3,
+        "verified_words": 192,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 388,
+        "total_polls_all_blocks": 92,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 92,
+            "total_retired": 388,
+            "cu_retired": [
+              97,
+              97,
+              97,
+              97
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1
+        ],
+        "verified_regions": 3,
+        "verified_words": 192,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rodinia_bfs_push_2edge",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 86,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_bfs_push_2edge.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 1040,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 1040,
+            "cu_retired": [
+              260,
+              260,
+              260,
+              260
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "verified_regions": 3,
+        "verified_words": 192,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 1040,
+        "total_polls_all_blocks": 252,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 252,
+            "total_retired": 1040,
+            "cu_retired": [
+              260,
+              260,
+              260,
+              260
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "verified_regions": 3,
+        "verified_words": 192,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rodinia_bfs_pull_2parent",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 95,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_bfs_pull_2parent.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 1172,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 1172,
+            "cu_retired": [
+              293,
+              293,
+              293,
+              293
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          2,
+          3,
+          4
+        ],
+        "verified_regions": 2,
+        "verified_words": 128,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 1172,
+        "total_polls_all_blocks": 241,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 241,
+            "total_retired": 1172,
+            "cu_retired": [
+              293,
+              293,
+              293,
+              293
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          2,
+          3,
+          4
+        ],
+        "verified_regions": 2,
+        "verified_words": 128,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rodinia_bfs_parent_tree",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 69,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_bfs_parent_tree.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 780,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 780,
+            "cu_retired": [
+              195,
+              195,
+              195,
+              195
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "verified_regions": 4,
+        "verified_words": 256,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 780,
+        "total_polls_all_blocks": 194,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 194,
+            "total_retired": 780,
+            "cu_retired": [
+              195,
+              195,
+              195,
+              195
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "verified_regions": 4,
+        "verified_words": 256,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rodinia_bfs_weighted_relax",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 59,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_bfs_weighted_relax.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 632,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 632,
+            "cu_retired": [
+              158,
+              158,
+              158,
+              158
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24
+        ],
+        "verified_regions": 3,
+        "verified_words": 192,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 632,
+        "total_polls_all_blocks": 156,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 156,
+            "total_retired": 632,
+            "cu_retired": [
+              158,
+              158,
+              158,
+              158
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24
+        ],
+        "verified_regions": 3,
+        "verified_words": 192,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rodinia_hotspot_1d",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 40,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_hotspot_1d.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 376,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 376,
+            "cu_retired": [
+              94,
+              94,
+              94,
+              94
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          3190,
+          3338,
+          3422,
+          3690,
+          3958,
+          3882,
+          4382,
+          4346
+        ],
+        "verified_regions": 1,
+        "verified_words": 64,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 376,
+        "total_polls_all_blocks": 93,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 93,
+            "total_retired": 376,
+            "cu_retired": [
+              94,
+              94,
+              94,
+              94
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          3190,
+          3338,
+          3422,
+          3690,
+          3958,
+          3882,
+          4382,
+          4346
+        ],
+        "verified_regions": 1,
+        "verified_words": 64,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rodinia_nw_anti_diagonal",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 54,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_nw_anti_diagonal.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 528,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 528,
+            "cu_retired": [
+              132,
+              132,
+              132,
+              132
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          85,
+          99,
+          108,
+          124,
+          101,
+          109,
+          116,
+          121
+        ],
+        "verified_regions": 1,
+        "verified_words": 64,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 528,
+        "total_polls_all_blocks": 118,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 118,
+            "total_retired": 528,
+            "cu_retired": [
+              132,
+              132,
+              132,
+              132
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          85,
+          99,
+          108,
+          124,
+          101,
+          109,
+          116,
+          121
+        ],
+        "verified_regions": 1,
+        "verified_words": 64,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rodinia_gaussian_fan2",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 51,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_gaussian_fan2.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 456,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 456,
+            "cu_retired": [
+              114,
+              114,
+              114,
+              114
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          400,
+          394,
+          388,
+          382,
+          376,
+          370,
+          364,
+          358
+        ],
+        "verified_regions": 2,
+        "verified_words": 128,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 456,
+        "total_polls_all_blocks": 115,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 115,
+            "total_retired": 456,
+            "cu_retired": [
+              114,
+              114,
+              114,
+              114
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          400,
+          394,
+          388,
+          382,
+          376,
+          370,
+          364,
+          358
+        ],
+        "verified_regions": 2,
+        "verified_words": 128,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rodinia_pathfinder_dynprog",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 44,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_pathfinder_dynprog.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 440,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 440,
+            "cu_retired": [
+              110,
+              110,
+              110,
+              110
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          90,
+          110,
+          102,
+          108,
+          100,
+          111,
+          112,
+          104
+        ],
+        "verified_regions": 1,
+        "verified_words": 64,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 440,
+        "total_polls_all_blocks": 99,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 99,
+            "total_retired": 440,
+            "cu_retired": [
+              110,
+              110,
+              110,
+              110
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          90,
+          110,
+          102,
+          108,
+          100,
+          111,
+          112,
+          104
+        ],
+        "verified_regions": 1,
+        "verified_words": 64,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rodinia_srad_speckle",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 60,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_srad_speckle.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 648,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 648,
+            "cu_retired": [
+              162,
+              162,
+              162,
+              162
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          988,
+          1014,
+          1034,
+          1049,
+          1070,
+          1086,
+          1098,
+          1122
+        ],
+        "verified_regions": 1,
+        "verified_words": 64,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 648,
+        "total_polls_all_blocks": 148,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 148,
+            "total_retired": 648,
+            "cu_retired": [
+              162,
+              162,
+              162,
+              162
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          988,
+          1014,
+          1034,
+          1049,
+          1070,
+          1086,
+          1098,
+          1122
+        ],
+        "verified_regions": 1,
+        "verified_words": 64,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rodinia_backprop_weight_adjust",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 51,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_backprop_weight_adjust.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 456,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 456,
+            "cu_retired": [
+              114,
+              114,
+              114,
+              114
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          365,
+          384,
+          392,
+          341,
+          348,
+          463,
+          399,
+          419
+        ],
+        "verified_regions": 2,
+        "verified_words": 128,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 456,
+        "total_polls_all_blocks": 111,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 111,
+            "total_retired": 456,
+            "cu_retired": [
+              114,
+              114,
+              114,
+              114
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          365,
+          384,
+          392,
+          341,
+          348,
+          463,
+          399,
+          419
+        ],
+        "verified_regions": 2,
+        "verified_words": 128,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rodinia_kmeans_assign_2d",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 64,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_kmeans_assign_2d.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 688,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 688,
+            "cu_retired": [
+              172,
+              172,
+              172,
+              172
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        "verified_regions": 2,
+        "verified_words": 128,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 688,
+        "total_polls_all_blocks": 133,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 133,
+            "total_retired": 688,
+            "cu_retired": [
+              172,
+              172,
+              172,
+              172
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        "verified_regions": 2,
+        "verified_words": 128,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rodinia_knn_distance_l1",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 52,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_knn_distance_l1.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 508,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 508,
+            "cu_retired": [
+              127,
+              127,
+              127,
+              127
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          170,
+          97,
+          60,
+          95,
+          92,
+          45,
+          72,
+          121
+        ],
+        "verified_regions": 1,
+        "verified_words": 64,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 508,
+        "total_polls_all_blocks": 109,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 109,
+            "total_retired": 508,
+            "cu_retired": [
+              127,
+              127,
+              127,
+              127
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          170,
+          97,
+          60,
+          95,
+          92,
+          45,
+          72,
+          121
+        ],
+        "verified_regions": 1,
+        "verified_words": 64,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rodinia_lud_perimeter_update",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 42,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_lud_perimeter_update.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 384,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 384,
+            "cu_retired": [
+              96,
+              96,
+              96,
+              96
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          713,
+          689,
+          665,
+          641,
+          617,
+          593,
+          569,
+          545
+        ],
+        "verified_regions": 1,
+        "verified_words": 64,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 384,
+        "total_polls_all_blocks": 90,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 90,
+            "total_retired": 384,
+            "cu_retired": [
+              96,
+              96,
+              96,
+              96
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          713,
+          689,
+          665,
+          641,
+          617,
+          593,
+          569,
+          545
+        ],
+        "verified_regions": 1,
+        "verified_words": 64,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rodinia_lavamd_pair_force",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rodinia_kernels.cu",
+      "word_count": 45,
+      "spec_path": "/mnt/riscv_gpgpu/build/rodinia_fpga_run/rodinia_lavamd_pair_force.spec",
+      "thread_bases": [
+        0
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 420,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 420,
+            "cu_retired": [
+              105,
+              105,
+              105,
+              105
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          332,
+          306,
+          280,
+          254,
+          220,
+          225,
+          230,
+          334
+        ],
+        "verified_regions": 1,
+        "verified_words": 64,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 420,
+        "total_polls_all_blocks": 93,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 93,
+            "total_retired": 420,
+            "cu_retired": [
+              105,
+              105,
+              105,
+              105
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          332,
+          306,
+          280,
+          254,
+          220,
+          225,
+          230,
+          334
+        ],
+        "verified_regions": 1,
+        "verified_words": 64,
+        "mismatch_count": 0
+      }
+    }
+  ],
+  "bfs_campaign": {
+    "campaign": "RODINIA_BFS_MULTILEVEL_CONVERGENCE_STRESS",
+    "target": "both",
+    "topologies_tested": 4,
+    "total_kria_kernel_launches": 26,
+    "total_kria_retired_instructions": 18564,
+    "total_kria_polls": 4535,
+    "total_verified_ddr_words": 4992,
+    "all_passed": true,
+    "topologies": [
+      {
+        "topology": "layered_pipeline_4level",
+        "description": "4-level 16-wide layered DAG (16 roots -> 16 -> 16 -> 16, 4 BFS hops)",
+        "n_nodes": 64,
+        "bfs_levels_executed": 4,
+        "kernel_launches": 8,
+        "total_nodes_visited": 64,
+        "final_cost_histogram": {
+          "0": 16,
+          "1": 16,
+          "2": 16,
+          "3": 16
+        },
+        "levels": [
+          {
+            "hop": 0,
+            "active_frontier_in": 16,
+            "newly_discovered": 16,
+            "sim_retired": 1428,
+            "kria_retired": 1428,
+            "kria_polls": 352
+          },
+          {
+            "hop": 1,
+            "active_frontier_in": 16,
+            "newly_discovered": 16,
+            "sim_retired": 1428,
+            "kria_retired": 1428,
+            "kria_polls": 353
+          },
+          {
+            "hop": 2,
+            "active_frontier_in": 16,
+            "newly_discovered": 16,
+            "sim_retired": 1428,
+            "kria_retired": 1428,
+            "kria_polls": 351
+          },
+          {
+            "hop": 3,
+            "active_frontier_in": 16,
+            "newly_discovered": 0,
+            "sim_retired": 1428,
+            "kria_retired": 1428,
+            "kria_polls": 357
+          }
+        ],
+        "result": "PASS"
+      },
+      {
+        "topology": "binary_tree_fanout",
+        "description": "8-root multi-branch tree expanding (8 -> 16 -> 16 -> 8, 4 BFS hops)",
+        "n_nodes": 64,
+        "bfs_levels_executed": 3,
+        "kernel_launches": 6,
+        "total_nodes_visited": 32,
+        "final_cost_histogram": {
+          "0": 8,
+          "1": 16,
+          "2": 8
+        },
+        "levels": [
+          {
+            "hop": 0,
+            "active_frontier_in": 8,
+            "newly_discovered": 16,
+            "sim_retired": 1428,
+            "kria_retired": 1428,
+            "kria_polls": 345
+          },
+          {
+            "hop": 1,
+            "active_frontier_in": 16,
+            "newly_discovered": 8,
+            "sim_retired": 1428,
+            "kria_retired": 1428,
+            "kria_polls": 345
+          },
+          {
+            "hop": 2,
+            "active_frontier_in": 8,
+            "newly_discovered": 0,
+            "sim_retired": 1428,
+            "kria_retired": 1428,
+            "kria_polls": 348
+          }
+        ],
+        "result": "PASS"
+      },
+      {
+        "topology": "diamond_shortcuts_dag",
+        "description": "Diamond DAG with +32 shortcut chords and back-edges (8 even roots, 4 BFS hops)",
+        "n_nodes": 64,
+        "bfs_levels_executed": 4,
+        "kernel_launches": 8,
+        "total_nodes_visited": 32,
+        "final_cost_histogram": {
+          "0": 8,
+          "1": 12,
+          "2": 8,
+          "3": 4
+        },
+        "levels": [
+          {
+            "hop": 0,
+            "active_frontier_in": 8,
+            "newly_discovered": 12,
+            "sim_retired": 1428,
+            "kria_retired": 1428,
+            "kria_polls": 351
+          },
+          {
+            "hop": 1,
+            "active_frontier_in": 12,
+            "newly_discovered": 8,
+            "sim_retired": 1428,
+            "kria_retired": 1428,
+            "kria_polls": 345
+          },
+          {
+            "hop": 2,
+            "active_frontier_in": 8,
+            "newly_discovered": 4,
+            "sim_retired": 1428,
+            "kria_retired": 1428,
+            "kria_polls": 346
+          },
+          {
+            "hop": 3,
+            "active_frontier_in": 4,
+            "newly_discovered": 0,
+            "sim_retired": 1428,
+            "kria_retired": 1428,
+            "kria_polls": 348
+          }
+        ],
+        "result": "PASS"
+      },
+      {
+        "topology": "grid_2d_8x8_wavefront",
+        "description": "8x8 bidirectional torus wavefront (+16 forward and +48 reverse wrap, 3 BFS hops)",
+        "n_nodes": 64,
+        "bfs_levels_executed": 2,
+        "kernel_launches": 4,
+        "total_nodes_visited": 16,
+        "final_cost_histogram": {
+          "0": 8,
+          "1": 8
+        },
+        "levels": [
+          {
+            "hop": 0,
+            "active_frontier_in": 8,
+            "newly_discovered": 8,
+            "sim_retired": 1428,
+            "kria_retired": 1428,
+            "kria_polls": 348
+          },
+          {
+            "hop": 1,
+            "active_frontier_in": 8,
+            "newly_discovered": 0,
+            "sim_retired": 1428,
+            "kria_retired": 1428,
+            "kria_polls": 346
+          }
+        ],
+        "result": "PASS"
+      }
+    ]
+  }
+}

@@ -10,6 +10,7 @@ Scope:
 
 | File | Purpose |
 |---|---|
+| `HAS_MODULAR_4CU_GPGPU.md` | **Hardware Architecture Specification (HAS)** for the physically verified 4-CU (16-thread) RISC-V GPGPU (`MCS1` v1.4) on Kria KV260 and prioritized HW/SW enablement roadmap |
 | `ARCHITECTURE.md` | High-level architecture narrative |
 | `platform_strategy.md` | Portable core, Kria/U55C roles, gates, and T093-T128 roadmap |
 | `performance_strategy.md` | Performance questions, analytical ceilings, experiments, and stop conditions |
