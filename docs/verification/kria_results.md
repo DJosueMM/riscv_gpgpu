@@ -134,6 +134,33 @@ Verified end-to-end on the exact 4-CU RTL (`modular_multi_kv260_wrapper` + `modu
 | 4 | **Predicated Multi-Edge BFS Push** | `rv32im_bfs_predicated_push` | Custom `SW.COND` (`0x2B`), `MUL` | `93` words | `372` (`93` $\times$ 4 blocks) | `1,488` | `289` | `3` regions / `192` words (`0` mismatches) | **PASS** |
 | **Total** | **All 4 RV32IM + `SW.COND` Kernels** | **`263` words** | **`P1 + P2 + P3 + P7`** | **`263` words** | **`1,052` / CU** | **`4,208` warp insts (`16,832` lane ops)** | **`1,037` polls** | **`10` regions / `640` words (`0` mismatches)** | **PASS** |
 
+#### Part C: High-Volume Physical Stress Campaign (`N = 256`, 16 Blocks/Kernel, `567`-Word `P1` Mega-Pipeline, `P7` Sub-Word/2D Conv, & `P3` Non-Partitioned Cross-Lane BFS)
+
+- Single-Command Runner: `python3 scripts/run_cuda_on_fpga.py --all-rv32im --rv32im-stress-campaign --n 256 --target both`
+- Captured Physical Artifact: [docs/verification/rv32im_stress_4cu_kria_2026-11-30.json](rv32im_stress_4cu_kria_2026-11-30.json)
+- Key Stress Milestones Verified on Physical Kria KV260 Silicon (`kria-84`):
+  - **P1 (`1,024`-Word Program Store Over-256-Word Stress)**: `rv32im_mega_pipeline_stress` compiles to **`567` RV32IM instruction words (`2,268` bytes)**—more than **$2.2\times$ the legacy `256`-word (`1 KB`) limit**—and executes across 16 consecutive 16-thread block launches (`36,288` retired warp instructions = `145,152` lane operations) with **`0` mismatches**.
+  - **P7 (`ld.global.u8/s8/u16/s16` + 2D Indexing + `bfe.u32`) + P2 (`MUL`/`DIV`/`REM`) + P3 (`SW.COND`)**: `rv32im_subword_2d_conv_quant` (`82` words) exercises signed and unsigned 8-bit and 16-bit global loads, 2D thread/block coordinates (`tid.y`, `ctaid.y`, `ntid.y`), signed quantization division/remainder (`acc / -7`, `acc % -7`), and predicated `SW.COND` outlier flagging across `256` elements (`16` blocks) with **`0` mismatches**.
+  - **P3 (`SW.COND` Cross-Lane / Cross-CU Non-Partitioned BFS Convergence)**: Unlike legacy branchless read-modify-write BFS (`rodinia_bfs_push_2edge`), which required lane-partitioned edges (`target % 16 == i % 16`) so inactive threads wouldn't overwrite active neighbor updates, `rv32im_bfs_predicated_push` uses hardware `SW.COND` (`0x2B`) so inactive stores are true hardware no-ops (`mem_req_valid = 0`). Tested across **4 non-partitioned cross-lane/cross-CU graph topologies** (`30` BFS hops, `150` physical Kria block launches, `56,280` retired warp instructions, `11,520` verified DDR words) to 100% 64/64 node reachability with **`0` mismatches**.
+
+| # | High-Volume Stress Kernel (`N = 256`, 16 Blocks $\times$ 16 Threads) | Features Stressed | Compiled RV32IM Words | Retired / CU (16 Blocks) | Total Retired on Kria (4 CUs) | Physical Kria Polls | Verified DDR Regions / Words | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `rv32im_int32_gemv_row` | `P2` (`MUL`) + `P7` (`cvt.s32.s16`) | `66` words | `1,056` | `4,224` | `1,180` | `1` region / `256` words (`0` mismatches) | **PASS** |
+| 2 | `rv32im_euclidean_knn_3d` | `P2` (`MUL` $L_2^2$ 3D distance) | `39` words | `624` | `2,496` | `683` | `1` region / `256` words (`0` mismatches) | **PASS** |
+| 3 | `rv32im_hash_divrem_mix` | `P2` (`DIV`, `DIVU`, `REM`, `REMU`, `MUL`) | `65` words | `1,040` | `4,160` | `1,109` | `5` regions / `1,280` words (`0` mismatches) | **PASS** |
+| 4 | `rv32im_bfs_predicated_push` | `P3` (`SW.COND` `0x2B` multi-edge push) | `93` words | `1,488` | `5,952` | `1,137` | `3` regions / `768` words (`0` mismatches) | **PASS** |
+| 5 | `rv32im_subword_2d_conv_quant` | `P7` (`ld.global.u8/s8/u16/s16`, 2D `tid.y/ctaid.y/ntid.y`) + `P2` (`MUL`, `DIV`, `REM`) + `P3` (`SW.COND`) | `82` words | `1,312` | `5,248` | `1,202` | `2` regions / `512` words (`0` mismatches) | **PASS** |
+| 6 | `rv32im_mega_pipeline_stress` | **`P1` (`567` words $> 256$-word limit)** + 12-stage unrolled `P2` (`MUL`, `MULH`, `MULHU`, `DIV`, `DIVU`, `REM`, `REMU`) + `P3` (`SW.COND`) | **`567` words (`2,268` B)** | `9,072` | **`36,288`** | `4,835` | `3` regions / `768` words (`0` mismatches) | **PASS** |
+| **Total** | **All 6 High-Volume Stress Kernels (`96` Kria Block Launches)** | **`P1 + P2 + P3 + P7`** | **`912` words** | **`14,592` / CU** | **`58,368` warp insts (`233,472` lane ops)** | **`10,146` polls** | **`15` regions / `3,840` words (`0` mismatches)** | **PASS** |
+
+| Non-Partitioned Cross-Lane BFS Topology (`target % 16 != i % 16`, `N = 64`) | Cross-Lane / Cross-CU Edge Pattern | BFS Hops to Full Convergence | Physical Kria Block Launches | Total Retired on Kria (4 CUs) | Physical Kria Polls | Nodes Visited | Final Distance Histogram (`cost -> count`) | Verified DDR Words | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `cross_lane_ring_shift` | `(i + 1) % 64` and `(i + 5) % 64` from 4 roots (`0, 16, 32, 48`) | `7` hops | `35` (`28` K1 + `7` K2) | `13,132` | `2,671` | `64 / 64` | `{0: 4, 1: 8, 2: 12, 3: 16, 4: 12, 5: 8, 6: 4}` | `2,688` (`0` mismatches) | **PASS** |
+| `cross_cu_butterfly_perm` | `(i ^ 13) % 64` and `(i + 17) % 64` from 4 roots (`0, 1, 2, 3`) | `8` hops | `40` (`32` K1 + `8` K2) | `15,008` | `3,037` | `64 / 64` | `{0: 4, 1: 8, 2: 10, 3: 13, 4: 14, 5: 11, 6: 3, 7: 1}` | `3,072` (`0` mismatches) | **PASS** |
+| `non_partitioned_mesh_2d` | `(i + 1) % 64` and `(i + 9) % 64` from 8 column roots | `8` hops | `40` (`32` K1 + `8` K2) | `15,008` | `3,040` | `64 / 64` | `{0: 8, 1: 8, 2: 8, 3: 8, 4: 8, 5: 8, 6: 8, 7: 8}` | `3,072` (`0` mismatches) | **PASS** |
+| `scrambled_expander_digraph` | `(3*i + 7) % 64` and `(i + 19) % 64` from 2 seeds (`0, 31`) | `7` hops | `35` (`28` K1 + `7` K2) | `13,132` | `2,648` | `64 / 64` | `{0: 2, 1: 4, 2: 7, 3: 13, 4: 19, 5: 16, 6: 3}` | `2,688` (`0` mismatches) | **PASS** |
+| **Total `SW.COND` BFS Stress** | **4 Non-Partitioned Cross-Lane Topologies** | **`30` hops** | **`150` Kria block launches** | **`56,280` warp insts (`225,120` lane ops)** | **`11,396` polls** | **`256 / 256` (`100%`)** | **Zero Cross-Lane RMW Races (`SW.COND`)** | **`11,520` words (`0` mismatches)** | **PASS** |
+
 ---
 
 ## Historical Legacy Deployment Report — 2026-09-06

@@ -191,3 +191,132 @@ extern "C" __global__ void rv32im_bfs_predicated_push(
         __rv_pred_store_u32(act1, &updating_mask[e1], 1u);
     }
 }
+
+#if defined(__CUDA_ARCH__)
+__device__ __attribute__((always_inline)) unsigned int __rv_tid_y() {
+    unsigned int r;
+    asm("mov.u32 %0, %%tid.y;" : "=r"(r));
+    return r;
+}
+__device__ __attribute__((always_inline)) unsigned int __rv_ctaid_y() {
+    unsigned int r;
+    asm("mov.u32 %0, %%ctaid.y;" : "=r"(r));
+    return r;
+}
+__device__ __attribute__((always_inline)) unsigned int __rv_ntid_y() {
+    unsigned int r;
+    asm("mov.u32 %0, %%ntid.y;" : "=r"(r));
+    return r;
+}
+#else
+inline unsigned int __rv_tid_y()   { return 0; }
+inline unsigned int __rv_ctaid_y() { return 0; }
+inline unsigned int __rv_ntid_y()  { return 1; }
+#endif
+
+// ----------------------------------------------------------------------------
+// 5. `rv32im_subword_2d_conv_quant`
+//    Exercises P7 sub-word global loads (`ld.global.u8`, `ld.global.s8`,
+//    `ld.global.u16`, `ld.global.s16`), P7 2D thread/block indexing
+//    (`tid.y`, `ctaid.y`, `ntid.y`), P2 hardware `MUL`, `DIV`, `REM`, and
+//    P3 predicated `SW.COND` outlier flagging.
+//    Note: Since the 4-CU AXI4 memory controller performs 32-bit word-aligned
+//    reads (`addr[1:0] == 0`), each `unsigned char` / `signed char` /
+//    `unsigned short` / `short` element is stored at a 4-byte-strided slot
+//    (`i * 4` bytes) and loaded via a sub-word pointer (`const signed char*`),
+//    forcing Clang/PTX to emit `ld.global.s8` / `ld.global.u8` / `ld.global.s16`
+//    / `ld.global.u16` and verifying hardware sign/zero extension!
+// ----------------------------------------------------------------------------
+extern "C" __global__ void rv32im_subword_2d_conv_quant(
+    const unsigned char* __restrict__ pix_u8_strided4,
+    const signed char* __restrict__   k0_s8_strided4,
+    const signed char* __restrict__   k1_s8_strided4,
+    const short* __restrict__         bias_s16_strided4,
+    const unsigned short* __restrict__ scale_u16_strided4,
+    int* __restrict__                 out_quant,
+    unsigned int* __restrict__        outlier_flags,
+    int quant_div,
+    int outlier_thresh,
+    unsigned int n)
+{
+    unsigned int row = __rv_ctaid_y() * __rv_ntid_y() + __rv_tid_y();
+    unsigned int col = __rv_ctaid_x() * __rv_ntid_x() + __rv_tid_x();
+    unsigned int i   = row * 64u + col;
+    if (i < n) {
+        asm volatile(".reg .pred %p_st<2>;");
+        unsigned int idx8  = i * 4u;
+        unsigned int idx16 = i * 2u;
+
+        int p0 = (int)pix_u8_strided4[idx8];
+        int p1 = (int)pix_u8_strided4[idx8 + 4u];
+        int w0 = (int)k0_s8_strided4[idx8];
+        int w1 = (int)k1_s8_strided4[idx8];
+        int b  = (int)bias_s16_strided4[idx16];
+        int sc = (int)scale_u16_strided4[idx16];
+
+        int acc = (p0 * w0 + p1 * w1) * sc + b;
+        int q   = acc / quant_div;
+        int r   = acc % quant_div;
+        int res = q * 16 + r;
+        out_quant[i] = res;
+
+        unsigned int is_outlier = (q > outlier_thresh) | (q < -outlier_thresh);
+        __rv_pred_store_u32(is_outlier, &outlier_flags[i], (unsigned int)(q ^ 0xA5A50000u));
+    }
+}
+
+// ----------------------------------------------------------------------------
+// 6. `rv32im_mega_pipeline_stress`
+//    Exercises P1 (1,024-word Program Store capacity > 256 words) together with
+//    P2 (`MUL`, `DIV`, `DIVU`, `REM`, `REMU`) and P3 (`SW.COND`).
+//    Unrolls 12 distinct stages of nonlinear mixed-radix modular arithmetic,
+//    polynomial evaluation, signed/unsigned division/remainder, and conditional
+//    thresholding to produce a >320-instruction single-pass kernel (exceeding
+//    the legacy 256-word / 1 KB limit).
+// ----------------------------------------------------------------------------
+#define MEGA_STAGE(STEP, C_MUL, C_ADD, C_MOD, C_SDIV)                          \
+    do {                                                                       \
+        u_acc = (u_acc * (unsigned int)(C_MUL)) + (unsigned int)(C_ADD) + tid; \
+        unsigned int u_q = u_acc / (unsigned int)(C_MOD);                      \
+        unsigned int u_r = u_acc % (unsigned int)(C_MOD);                      \
+        u_acc = (u_q * 31u + u_r * 17u) ^ (u_acc >> 3);                        \
+        s_acc = (s_acc * (int)((STEP) + 3)) - (int)(u_r);                      \
+        int s_q = s_acc / (int)(C_SDIV);                                       \
+        int s_r = s_acc % (int)(C_SDIV);                                       \
+        s_acc = (s_q * 7) + (s_r * 13) + (int)(u_q & 0xFFu);                   \
+    } while (0)
+
+extern "C" __global__ void rv32im_mega_pipeline_stress(
+    const unsigned int* __restrict__ seed_u32,
+    const int* __restrict__          seed_s32,
+    unsigned int* __restrict__       out_u32,
+    int* __restrict__                out_s32,
+    unsigned int* __restrict__       pred_audit,
+    unsigned int n)
+{
+    unsigned int tid = __rv_ctaid_x() * __rv_ntid_x() + __rv_tid_x();
+    if (tid < n) {
+        asm volatile(".reg .pred %p_st<2>;");
+        unsigned int u_acc = seed_u32[tid];
+        int          s_acc = seed_s32[tid];
+
+        MEGA_STAGE(1,  2654435761u, 1013904223u, 97u,  -13);
+        MEGA_STAGE(2,  1664525u,    1013904223u, 89u,   17);
+        MEGA_STAGE(3,  22695477u,   1u,          83u,  -19);
+        MEGA_STAGE(4,  1103515245u, 12345u,      79u,   23);
+        MEGA_STAGE(5,  134775813u,  1u,          73u,  -29);
+        MEGA_STAGE(6,  214013u,     2531011u,    71u,   31);
+        MEGA_STAGE(7,  48271u,      0u,          67u,  -37);
+        MEGA_STAGE(8,  69069u,      1u,          61u,   41);
+        MEGA_STAGE(9,  16807u,      0u,          59u,  -43);
+        MEGA_STAGE(10, 2891336453u, 747796405u,  53u,   47);
+        MEGA_STAGE(11, 32310901u,   1729u,       47u,  -53);
+        MEGA_STAGE(12, 747796405u,  2891336453u, 43u,   59);
+
+        out_u32[tid] = u_acc;
+        out_s32[tid] = s_acc;
+
+        unsigned int odd_sum = (u_acc + (unsigned int)s_acc) & 1u;
+        __rv_pred_store_u32(odd_sum, &pred_audit[tid], u_acc ^ (unsigned int)s_acc);
+    }
+}

@@ -977,6 +977,34 @@ def lower_kernel_to_rv32_asm(
             asm.append(f"  xor {dst_rv}, {dst_rv}, {b_rv}")
             continue
 
+        # 5c. Bit-field extract: bfe.u32, bfe.s32
+        if op in ("bfe.u32", "bfe.s32"):
+            if len(ops) != 4:
+                raise LoweringError(f"Invalid {op} at line {st.line_no}: {st.raw!r}")
+            dst_rv = vreg_to_rv[ops[0]]
+            src_rv = vreg_to_rv[ops[1]]
+            if ops[2].startswith("%") or ops[3].startswith("%"):
+                raise LoweringError(f"Dynamic bitfield extract not supported at line {st.line_no}: {st.raw!r}")
+            pos = parse_int_literal(ops[2]) & 0xFF
+            ln = parse_int_literal(ops[3]) & 0xFF
+            if ln == 0 or pos >= 32:
+                asm.append(f"  addi {dst_rv}, x0, 0")
+            else:
+                if pos + ln > 32:
+                    ln = 32 - pos
+                lshift = 32 - (pos + ln)
+                rshift = 32 - ln
+                cur_src = src_rv
+                if lshift > 0:
+                    asm.append(f"  slli {dst_rv}, {cur_src}, {lshift}")
+                    cur_src = dst_rv
+                if rshift > 0:
+                    rop = "srai" if op == "bfe.s32" else "srli"
+                    asm.append(f"  {rop} {dst_rv}, {cur_src}, {rshift}")
+                elif cur_src != dst_rv:
+                    asm.append(f"  addi {dst_rv}, {cur_src}, 0")
+            continue
+
         # 6. Unary ops: not.b32, not.pred, neg.s32, abs.s32
         if op == "not.b32":
             dst_rv = vreg_to_rv[ops[0]]

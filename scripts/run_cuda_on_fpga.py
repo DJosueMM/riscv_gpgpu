@@ -930,18 +930,20 @@ def build_demo_workload(kernel_name: str, n: int = 64) -> Tuple[
         return param_base, params, writes, reads, [0]
 
     # ── RV32IM + SW.COND + Sub-Word Benchmark Suite Workloads ────────────────
+    rv_stride = max(0x200, ((n + 16) * 4 + 0xFF) & ~0xFF)
+
     if kernel_name == "rv32im_int32_gemv_row":
         # 4-tap dense integer matrix-vector dot-product with signed 16-bit alpha_s16
-        a0_addr   = 0x60000400
-        x0_addr   = 0x60000600
-        a1_addr   = 0x60000800
-        x1_addr   = 0x60000A00
-        a2_addr   = 0x60000C00
-        x2_addr   = 0x60000E00
-        a3_addr   = 0x60001000
-        x3_addr   = 0x60001200
-        bias_addr = 0x60001400
-        yout_addr = 0x60001600
+        a0_addr   = 0x60000400 + 0 * rv_stride
+        x0_addr   = 0x60000400 + 1 * rv_stride
+        a1_addr   = 0x60000400 + 2 * rv_stride
+        x1_addr   = 0x60000400 + 3 * rv_stride
+        a2_addr   = 0x60000400 + 4 * rv_stride
+        x2_addr   = 0x60000400 + 5 * rv_stride
+        a3_addr   = 0x60000400 + 6 * rv_stride
+        x3_addr   = 0x60000400 + 7 * rv_stride
+        bias_addr = 0x60000400 + 8 * rv_stride
+        yout_addr = 0x60000400 + 9 * rv_stride
         alpha_s16 = -3
 
         a0   = [((i * 7) - 90) for i in range(n)]
@@ -983,10 +985,10 @@ def build_demo_workload(kernel_name: str, n: int = 64) -> Tuple[
 
     if kernel_name == "rv32im_euclidean_knn_3d":
         # True 3D Euclidean squared distance: dx*dx + dy*dy + dz*dz
-        px_addr    = 0x60000400
-        py_addr    = 0x60000600
-        pz_addr    = 0x60000800
-        dist2_addr = 0x60000A00
+        px_addr    = 0x60000400 + 0 * rv_stride
+        py_addr    = 0x60000400 + 1 * rv_stride
+        pz_addr    = 0x60000400 + 2 * rv_stride
+        dist2_addr = 0x60000400 + 3 * rv_stride
         qx, qy, qz = 42, -17, 29
 
         px = [((i * 19) % 120) - 35 for i in range(n)]
@@ -1014,15 +1016,15 @@ def build_demo_workload(kernel_name: str, n: int = 64) -> Tuple[
 
     if kernel_name == "rv32im_hash_divrem_mix":
         # Signed & unsigned hardware DIV, DIVU, REM, REMU, and MUL
-        in_s32_addr  = 0x60000400
-        div_s32_addr = 0x60000600
-        in_u32_addr  = 0x60000800
-        div_u32_addr = 0x60000A00
-        sdiv_addr    = 0x60000C00
-        srem_addr    = 0x60000E00
-        udiv_addr    = 0x60001000
-        urem_addr    = 0x60001200
-        mix_addr     = 0x60001400
+        in_s32_addr  = 0x60000400 + 0 * rv_stride
+        div_s32_addr = 0x60000400 + 1 * rv_stride
+        in_u32_addr  = 0x60000400 + 2 * rv_stride
+        div_u32_addr = 0x60000400 + 3 * rv_stride
+        sdiv_addr    = 0x60000400 + 4 * rv_stride
+        srem_addr    = 0x60000400 + 5 * rv_stride
+        udiv_addr    = 0x60000400 + 6 * rv_stride
+        urem_addr    = 0x60000400 + 7 * rv_stride
+        mix_addr     = 0x60000400 + 8 * rv_stride
 
         in_s32  = [((i * 37) - 1150) for i in range(n)]
         div_s32 = [((i % 11) + 3) * (-1 if (i & 1) else 1) for i in range(n)]
@@ -1083,12 +1085,12 @@ def build_demo_workload(kernel_name: str, n: int = 64) -> Tuple[
         # Inactive nodes (i >= 16) have edges pointing to active targets (0..31);
         # because inactive stores are hardware no-ops via SW.COND, they never
         # overwrite or race with active threads!
-        e0_addr   = 0x60001000
-        e1_addr   = 0x60001200
-        mask_addr = 0x60001400
-        upd_addr  = 0x60001600
-        vis_addr  = 0x60001800
-        cost_addr = 0x60001A00
+        e0_addr   = 0x60001000 + 0 * rv_stride
+        e1_addr   = 0x60001000 + 1 * rv_stride
+        mask_addr = 0x60001000 + 2 * rv_stride
+        upd_addr  = 0x60001000 + 3 * rv_stride
+        vis_addr  = 0x60001000 + 4 * rv_stride
+        cost_addr = 0x60001000 + 5 * rv_stride
 
         edge0 = [((i + 16) % n) for i in range(n)]
         edge1 = [((i + 32) % n) for i in range(n)]
@@ -1124,6 +1126,149 @@ def build_demo_workload(kernel_name: str, n: int = 64) -> Tuple[
             ("BFSPred_Cost", cost_addr, n, exp_cost),
             ("BFSPred_UpdatingMask", upd_addr, n, exp_upd),
             ("BFSPred_MaskCleared", mask_addr, n, exp_mask),
+        ]
+        thread_bases = list(range(0, n, 16))
+        return param_base, params, writes, reads, thread_bases
+
+    if kernel_name == "rv32im_subword_2d_conv_quant":
+        # Exercises P7 sub-word global loads (`ld.global.u8`, `ld.global.s8`,
+        # `ld.global.u16`, `ld.global.s16`), P7 2D indexing (`tid.y`, `ctaid.y`,
+        # `ntid.y`), P2 `MUL`/`DIV`/`REM`, and P3 predicated `SW.COND` outliers.
+        pix_addr   = 0x60000400 + 0 * rv_stride
+        k0_addr    = 0x60000400 + 1 * rv_stride
+        k1_addr    = 0x60000400 + 2 * rv_stride
+        bias_addr  = 0x60000400 + 3 * rv_stride
+        scale_addr = 0x60000400 + 4 * rv_stride
+        out_addr   = 0x60000400 + 5 * rv_stride
+        flag_addr  = 0x60000400 + 6 * rv_stride
+
+        quant_div = -7
+        outlier_thresh = 250
+
+        pix_u8   = [((i * 29 + 17) & 0xFF) for i in range(n + 1)]
+        k0_s8    = [(((i * 11) % 31) - 15) for i in range(n)]
+        k1_s8    = [(((i * 7) % 25) - 12) for i in range(n)]
+        bias_s16 = [(((i * 97) % 601) - 300) for i in range(n)]
+        scale_u16 = [((i % 5) + 1) for i in range(n)]
+        flag_init = [(0x55AA0000 | i) for i in range(n)]
+
+        def c_sdiv(a: int, b: int) -> int:
+            q = abs(a) // abs(b)
+            return -q if ((a < 0) ^ (b < 0)) else q
+
+        def c_srem(a: int, b: int) -> int:
+            r = abs(a) % abs(b)
+            return -r if a < 0 else r
+
+        exp_out   = []
+        exp_flags = list(flag_init)
+        for i in range(n):
+            p0 = pix_u8[i]
+            p1 = pix_u8[i + 1]
+            w0 = k0_s8[i]
+            w1 = k1_s8[i]
+            b  = bias_s16[i]
+            sc = scale_u16[i]
+            acc = (p0 * w0 + p1 * w1) * sc + b
+            q = c_sdiv(acc, quant_div)
+            r = c_srem(acc, quant_div)
+            res = q * 16 + r
+            exp_out.append(res & 0xFFFFFFFF)
+            if q > outlier_thresh or q < -outlier_thresh:
+                exp_flags[i] = ((q & 0xFFFFFFFF) ^ 0xA5A50000) & 0xFFFFFFFF
+
+        params = [
+            pix_addr, k0_addr, k1_addr, bias_addr, scale_addr,
+            out_addr, flag_addr,
+            quant_div & 0xFFFFFFFF, outlier_thresh & 0xFFFFFFFF, n,
+        ]
+        writes = [
+            (pix_addr,   [x & 0xFF for x in pix_u8]),
+            (k0_addr,    [x & 0xFF for x in k0_s8]),
+            (k1_addr,    [x & 0xFF for x in k1_s8]),
+            (bias_addr,  [x & 0xFFFF for x in bias_s16]),
+            (scale_addr, [x & 0xFFFF for x in scale_u16]),
+            (flag_addr,  flag_init),
+        ]
+        reads = [
+            ("Subword2D_QuantOut", out_addr, n, exp_out),
+            ("Subword2D_PredOutliers", flag_addr, n, exp_flags),
+        ]
+        thread_bases = list(range(0, n, 16))
+        return param_base, params, writes, reads, thread_bases
+
+    if kernel_name == "rv32im_mega_pipeline_stress":
+        # 567-word (>2.2 KB) kernel exercising P1 (1024-word Program Store > 256 words)
+        # + 12 unrolled stages of P2 (MUL, MULH, MULHU, DIV, DIVU, REM, REMU) + P3 (SW.COND)
+        seed_u_addr = 0x60000400 + 0 * rv_stride
+        seed_s_addr = 0x60000400 + 1 * rv_stride
+        out_u_addr  = 0x60000400 + 2 * rv_stride
+        out_s_addr  = 0x60000400 + 3 * rv_stride
+        audit_addr  = 0x60000400 + 4 * rv_stride
+
+        seed_u = [((0x12345678 + i * 0x9E3779B9) & 0xFFFFFFFF) for i in range(n)]
+        seed_s = [((i * 53) - 1700) for i in range(n)]
+        audit_init = [(0xCAFE0000 | i) for i in range(n)]
+
+        stages = [
+            (1,  2654435761, 1013904223, 97,  -13),
+            (2,  1664525,    1013904223, 89,   17),
+            (3,  22695477,   1,          83,  -19),
+            (4,  1103515245, 12345,      79,   23),
+            (5,  134775813,  1,          73,  -29),
+            (6,  214013,     2531011,    71,   31),
+            (7,  48271,      0,          67,  -37),
+            (8,  69069,      1,          61,   41),
+            (9,  16807,      0,          59,  -43),
+            (10, 2891336453, 747796405,  53,   47),
+            (11, 32310901,   1729,       47,  -53),
+            (12, 747796405,  2891336453, 43,   59),
+        ]
+
+        def to_s32(val: int) -> int:
+            v = val & 0xFFFFFFFF
+            return v - 0x100000000 if (v & 0x80000000) else v
+
+        def c_sdiv(a: int, b: int) -> int:
+            q = abs(a) // abs(b)
+            return -q if ((a < 0) ^ (b < 0)) else q
+
+        def c_srem(a: int, b: int) -> int:
+            r = abs(a) % abs(b)
+            return -r if a < 0 else r
+
+        exp_u = []
+        exp_s = []
+        exp_audit = list(audit_init)
+
+        for tid in range(n):
+            u_acc = seed_u[tid] & 0xFFFFFFFF
+            s_acc = to_s32(seed_s[tid])
+            for step, c_mul, c_add, c_mod, c_sdiv_const in stages:
+                u_acc = ((u_acc * c_mul) + c_add + tid) & 0xFFFFFFFF
+                u_q = (u_acc // c_mod) & 0xFFFFFFFF
+                u_r = (u_acc % c_mod) & 0xFFFFFFFF
+                u_acc = (((u_q * 31 + u_r * 17) & 0xFFFFFFFF) ^ (u_acc >> 3)) & 0xFFFFFFFF
+                s_acc = to_s32(s_acc * (step + 3) - u_r)
+                s_q = to_s32(c_sdiv(s_acc, c_sdiv_const))
+                s_r = to_s32(c_srem(s_acc, c_sdiv_const))
+                s_acc = to_s32(s_q * 7 + s_r * 13 + (u_q & 0xFF))
+
+            exp_u.append(u_acc & 0xFFFFFFFF)
+            exp_s.append(s_acc & 0xFFFFFFFF)
+            if ((u_acc + (s_acc & 0xFFFFFFFF)) & 1) != 0:
+                exp_audit[tid] = (u_acc ^ (s_acc & 0xFFFFFFFF)) & 0xFFFFFFFF
+
+        params = [seed_u_addr, seed_s_addr, out_u_addr, out_s_addr, audit_addr, n]
+        writes = [
+            (seed_u_addr, seed_u),
+            (seed_s_addr, [x & 0xFFFFFFFF for x in seed_s]),
+            (audit_addr,  audit_init),
+        ]
+        reads = [
+            ("Mega_OutU32", out_u_addr, n, exp_u),
+            ("Mega_OutS32", out_s_addr, n, exp_s),
+            ("Mega_PredAudit", audit_addr, n, exp_audit),
         ]
         thread_bases = list(range(0, n, 16))
         return param_base, params, writes, reads, thread_bases
@@ -1207,7 +1352,53 @@ RV32IM_KERNEL_NAMES: Tuple[str, ...] = (
     "rv32im_euclidean_knn_3d",
     "rv32im_hash_divrem_mix",
     "rv32im_bfs_predicated_push",
+    "rv32im_subword_2d_conv_quant",
+    "rv32im_mega_pipeline_stress",
 )
+
+
+def generate_predicated_cross_lane_bfs_graph(topology: str, n: int = 64) -> Dict[str, object]:
+    """Generate a 64-node graph topology with CROSS-LANE and CROSS-CU edges (`target % 16 != i % 16`).
+    Unlike legacy branchless RMW (`rodinia_bfs_push_2edge`), which requires `target % 16 == i % 16`
+    to prevent inactive threads from racing with active threads via read-modify-write,
+    `rv32im_bfs_predicated_push` uses hardware `SW.COND` (`0x2B`) so inactive edges are true
+    hardware no-ops (`mem_req_valid = 0`) and never overwrite or race with active threads!
+    """
+    if topology == "cross_lane_ring_shift":
+        # 4 roots (0, 16, 32, 48) advancing by +1 and +5 across lane/CU boundaries each hop
+        roots = [0, 16, 32, 48]
+        edge0 = [((i + 1) % n) for i in range(n)]
+        edge1 = [((i + 5) % n) for i in range(n)]
+        description = "Cross-lane ring +5 chord shift (`+1` and `+5` modulo 64 across all 4 CUs)"
+    elif topology == "cross_cu_butterfly_perm":
+        # 4 roots (0, 1, 2, 3) crossing CU boundaries via XOR butterfly and +17 prime stride
+        roots = [0, 1, 2, 3]
+        edge0 = [((i ^ 13) % n) for i in range(n)]
+        edge1 = [((i + 17) % n) for i in range(n)]
+        description = "Cross-CU XOR-13 butterfly + prime-17 stride permutation"
+    elif topology == "non_partitioned_mesh_2d":
+        # 8x8 mesh with horizontal (+1) and diagonal (+9) edges crossing lane boundaries
+        roots = [0, 8, 16, 24, 32, 40, 48, 56]
+        edge0 = [((i + 1) % n) for i in range(n)]
+        edge1 = [((i + 9) % n) for i in range(n)]
+        description = "8x8 non-partitioned mesh (`+1` horizontal and `+9` diagonal cross-lane wavefront)"
+    elif topology == "scrambled_expander_digraph":
+        # Pseudo-random expander with prime strides (+7 and +19) from 2 seed nodes
+        roots = [0, 31]
+        edge0 = [((i * 3 + 7) % n) for i in range(n)]
+        edge1 = [((i + 19) % n) for i in range(n)]
+        description = "Scrambled affine expander (`(3*i + 7) % 64` and `(i + 19) % 64` from 2 seeds)"
+    else:
+        raise ValueError(f"Unknown predicated cross-lane BFS topology: {topology!r}")
+
+    return {
+        "topology": topology,
+        "description": description,
+        "n_nodes": n,
+        "roots": roots,
+        "edge0": edge0,
+        "edge1": edge1,
+    }
 
 
 def generate_bfs_topology_graph(topology: str, n: int = 64) -> Dict[str, object]:
@@ -1419,15 +1610,184 @@ def run_bfs_multilevel_campaign(
     }
 
 
+def run_rv32im_predicated_bfs_stress_campaign(
+    out_dir: Path,
+    target: str,
+    kria_host: str,
+    ssh_jump: Optional[str],
+    sudo_password: str,
+    staged_runner: bool = False,
+) -> Dict[str, object]:
+    """Execute multi-hop iterative BFS using `rv32im_bfs_predicated_push` (`SW.COND` `0x2B`)
+    and `rodinia_bfs_mask_update` across 4 NON-PARTITIONED cross-lane/cross-CU graph topologies
+    (`target % 16 != i % 16`), proving that hardware predicated lane stores eliminate
+    cross-lane read-modify-write races across all 4 CUs and multiple 16-thread blocks!
+    """
+    rv32im_cu = ROOT / "cuda_demo" / "rv32im_kernels.cu"
+    rodinia_cu = ROOT / "cuda_demo" / "rodinia_kernels.cu"
+
+    k1_comp = cuda_compiler.compile_cuda_or_ptx_to_rv32(rv32im_cu, out_dir, kernel_name="rv32im_bfs_predicated_push", march="rv32im")
+    k2_comp = cuda_compiler.compile_cuda_or_ptx_to_rv32(rodinia_cu, out_dir, kernel_name="rodinia_bfs_mask_update", march="rv32i")
+    k1_words = k1_comp["words_u32"]
+    k2_words = k2_comp["words_u32"]
+
+    param_base = 0x60000300
+    e0_addr   = 0x60001000
+    e1_addr   = 0x60001200
+    mask_addr = 0x60001400
+    upd_addr  = 0x60001600
+    vis_addr  = 0x60001800
+    cost_addr = 0x60001A00
+
+    topologies = [
+        "cross_lane_ring_shift",
+        "cross_cu_butterfly_perm",
+        "non_partitioned_mesh_2d",
+        "scrambled_expander_digraph",
+    ]
+
+    campaign_reports = []
+    total_kria_launches = 0
+    total_kria_retired  = 0
+    total_kria_polls    = 0
+    total_verified_words = 0
+
+    for topo_name in topologies:
+        g = generate_predicated_cross_lane_bfs_graph(topo_name, n=64)
+        n = g["n_nodes"]
+        edge0 = g["edge0"]
+        edge1 = g["edge1"]
+        roots = set(g["roots"])
+
+        mask    = [1 if i in roots else 0 for i in range(n)]
+        upd     = [0 for _ in range(n)]
+        visited = [1 if i in roots else 0 for i in range(n)]
+        cost    = [0 if i in roots else 0xFFFFFFFF for i in range(n)]
+
+        level_history = []
+        hop = 0
+        thread_bases_k1 = list(range(0, n, 16))
+        while any(m != 0 for m in mask) and hop < 10:
+            active_frontier = sum(1 for m in mask if m != 0)
+            exp_mask_k1 = [0 for _ in range(n)]
+            exp_upd_k1  = list(upd)
+            exp_cost_k1 = list(cost)
+            for i in range(n):
+                if mask[i] != 0:
+                    c_next = (cost[i] + 1) & 0xFFFFFFFF
+                    for e in (edge0[i], edge1[i]):
+                        if visited[e] == 0:
+                            exp_cost_k1[e] = c_next
+                            exp_upd_k1[e]  = 1
+
+            k1_params = [e0_addr, e1_addr, mask_addr, upd_addr, vis_addr, cost_addr, n]
+            k1_writes = [
+                (e0_addr, edge0),
+                (e1_addr, edge1),
+                (mask_addr, mask),
+                (upd_addr, upd),
+                (vis_addr, visited),
+                (cost_addr, cost),
+            ]
+            k1_reads = [
+                ("PredBFS_K1_Cost", cost_addr, n, exp_cost_k1),
+                ("PredBFS_K1_Upd", upd_addr, n, exp_upd_k1),
+                ("PredBFS_K1_Mask", mask_addr, n, exp_mask_k1),
+            ]
+            k1_spec = out_dir / f"pred_bfs_{topo_name}_hop{hop}_k1.spec"
+            write_spec_file(k1_spec, f"rv32im_bfs_predicated_push_{topo_name}_hop{hop}", k1_words, param_base, k1_params, k1_writes, k1_reads, thread_bases_k1)
+
+            exp_mask_k2 = [1 if u != 0 else 0 for u in exp_upd_k1]
+            exp_vis_k2  = [1 if u != 0 else v for u, v in zip(exp_upd_k1, visited)]
+            exp_upd_k2  = [0 for _ in range(n)]
+
+            k2_params = [mask_addr, upd_addr, vis_addr, n]
+            k2_writes = [
+                (mask_addr, exp_mask_k1),
+                (upd_addr, exp_upd_k1),
+                (vis_addr, visited),
+            ]
+            k2_reads = [
+                ("PredBFS_K2_Mask", mask_addr, n, exp_mask_k2),
+                ("PredBFS_K2_Vis", vis_addr, n, exp_vis_k2),
+                ("PredBFS_K2_Upd", upd_addr, n, exp_upd_k2),
+            ]
+            k2_spec = out_dir / f"pred_bfs_{topo_name}_hop{hop}_k2.spec"
+            write_spec_file(k2_spec, f"rodinia_bfs_mask_update_{topo_name}_hop{hop}", k2_words, param_base, k2_params, k2_writes, k2_reads, [0])
+
+            hop_record: Dict[str, object] = {
+                "hop": hop,
+                "active_frontier_in": active_frontier,
+                "newly_discovered": sum(exp_mask_k2),
+            }
+
+            if target in ("sim", "both"):
+                s1 = run_4cu_rv32_simulator(k1_words, param_base, k1_params, k1_writes, k1_reads, thread_bases_k1)
+                s2 = run_4cu_rv32_simulator(k2_words, param_base, k2_params, k2_writes, k2_reads, [0])
+                if s1["result"] != "PASS" or s2["result"] != "PASS":
+                    raise RuntimeError(f"Predicated BFS simulator failed on {topo_name} hop {hop}")
+                hop_record["sim_retired"] = s1["total_retired_all_blocks"] + s2["total_retired_all_blocks"]
+
+            if target in ("kria", "both"):
+                kr1 = execute_on_kria(k1_spec, kria_host, ssh_jump, sudo_password, stage_runner=not staged_runner)
+                staged_runner = True
+                kr2 = execute_on_kria(k2_spec, kria_host, ssh_jump, sudo_password, stage_runner=False)
+                if kr1["result"] != "PASS" or kr2["result"] != "PASS":
+                    raise RuntimeError(f"Predicated BFS Kria KV260 failed on {topo_name} hop {hop}")
+                hop_kria_ret = kr1["total_retired_all_blocks"] + kr2["total_retired_all_blocks"]
+                hop_kria_pol = kr1["total_polls_all_blocks"] + kr2["total_polls_all_blocks"]
+                hop_record["kria_retired"] = hop_kria_ret
+                hop_record["kria_polls"]   = hop_kria_pol
+                total_kria_launches += len(thread_bases_k1) + 1
+                total_kria_retired  += hop_kria_ret
+                total_kria_polls    += hop_kria_pol
+
+            total_verified_words += 6 * n
+            cost    = exp_cost_k1
+            mask    = exp_mask_k2
+            visited = exp_vis_k2
+            upd     = exp_upd_k2
+            level_history.append(hop_record)
+            hop += 1
+
+        campaign_reports.append({
+            "topology": topo_name,
+            "description": g["description"],
+            "n_nodes": n,
+            "bfs_levels_executed": len(level_history),
+            "block_launches": len(level_history) * (len(thread_bases_k1) + 1),
+            "total_nodes_visited": sum(visited),
+            "final_cost_histogram": {
+                str(d): sum(1 for c in cost if c == d)
+                for d in sorted(set(c for c in cost if c != 0xFFFFFFFF))
+            },
+            "levels": level_history,
+            "result": "PASS",
+        })
+
+    return {
+        "campaign": "RV32IM_PREDICATED_SW_COND_CROSS_LANE_BFS_STRESS",
+        "target": target,
+        "topologies_tested": len(campaign_reports),
+        "total_kria_block_launches": total_kria_launches,
+        "total_kria_retired_instructions": total_kria_retired,
+        "total_kria_polls": total_kria_polls,
+        "total_verified_ddr_words": total_verified_words,
+        "all_passed": True,
+        "topologies": campaign_reports,
+    }
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Compile CUDA (.cu) on host and execute on 4-CU FPGA / Simulator")
     parser.add_argument("input", type=Path, nargs="?", default=ROOT / "cuda_demo" / "gpgpu_kernels.cu", help="Input .cu or .ptx file")
     parser.add_argument("--kernel", type=str, default="vector_add", help="Kernel name to compile and execute")
     parser.add_argument("--all-demos", action="store_true", help="Compile and execute all 4 demo kernels in cuda_demo/gpgpu_kernels.cu")
     parser.add_argument("--all-rodinia", action="store_true", help="Compile and execute all 16 Rodinia benchmark kernels in cuda_demo/rodinia_kernels.cu")
-    parser.add_argument("--all-rv32im", action="store_true", help="Compile and execute all 4 RV32IM + SW.COND benchmark kernels in cuda_demo/rv32im_kernels.cu")
+    parser.add_argument("--all-rv32im", action="store_true", help="Compile and execute all 6 RV32IM + SW.COND + Sub-Word benchmark kernels in cuda_demo/rv32im_kernels.cu")
     parser.add_argument("--march", choices=("rv32i", "rv32im"), default="rv32i", help="Target RISC-V ISA (rv32i or rv32im; auto-selects rv32im with --all-rv32im)")
     parser.add_argument("--bfs-campaign", action="store_true", help="Run multi-hop iterative BFS convergence campaign across 4 graph topologies")
+    parser.add_argument("--rv32im-stress-campaign", action="store_true", help="Run multi-hop predicated SW.COND cross-lane BFS stress campaign across 4 non-partitioned graph topologies")
     parser.add_argument("--target", choices=("sim", "kria", "both"), default="sim", help="Execution backend (sim, kria, or both)")
     parser.add_argument("--n", type=int, default=64, help="Number of elements for demo workload (default: 64)")
     parser.add_argument("--kria-host", type=str, default="ubuntu@192.168.0.84", help="Kria KV260 SSH target")
@@ -1439,6 +1799,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     if args.bfs_campaign and not args.all_rodinia and not args.all_demos and not args.all_rv32im:
         campaign_res = run_bfs_multilevel_campaign(
+            out_dir=args.out_dir,
+            target=args.target,
+            kria_host=args.kria_host,
+            ssh_jump=args.ssh_jump if args.ssh_jump else None,
+            sudo_password=args.sudo_password,
+            staged_runner=False,
+        )
+        print(json.dumps(campaign_res, indent=2))
+        return 0
+    if args.rv32im_stress_campaign and not args.all_rodinia and not args.all_demos and not args.all_rv32im:
+        campaign_res = run_rv32im_predicated_bfs_stress_campaign(
             out_dir=args.out_dir,
             target=args.target,
             kria_host=args.kria_host,
@@ -1565,6 +1936,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     }
     if args.bfs_campaign:
         final_output["bfs_campaign"] = run_bfs_multilevel_campaign(
+            out_dir=args.out_dir,
+            target=args.target,
+            kria_host=args.kria_host,
+            ssh_jump=args.ssh_jump if args.ssh_jump else None,
+            sudo_password=args.sudo_password,
+            staged_runner=staged_runner,
+        )
+        staged_runner = True
+    if args.rv32im_stress_campaign:
+        final_output["rv32im_stress_campaign"] = run_rv32im_predicated_bfs_stress_campaign(
             out_dir=args.out_dir,
             target=args.target,
             kria_host=args.kria_host,

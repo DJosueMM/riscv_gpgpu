@@ -326,17 +326,21 @@ L_exit:
             "rv32im_euclidean_knn_3d": 39,
             "rv32im_hash_divrem_mix": 65,
             "rv32im_bfs_predicated_push": 93,
+            "rv32im_subword_2d_conv_quant": 82,
+            "rv32im_mega_pipeline_stress": 567,
         }
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = Path(tmp)
             manifests = cuda_compiler.compile_all_kernels(self.rv32im_cu_path, out_dir, march="rv32im")
-            self.assertEqual(len(manifests), 4)
+            self.assertEqual(len(manifests), 6)
 
             for m in manifests:
                 kname = m["kernel_name"]
                 self.assertIn(kname, expected_rv32im)
                 self.assertEqual(m["march"], "rv32im")
                 self.assertEqual(m["word_count"], expected_rv32im[kname])
+                if kname == "rv32im_mega_pipeline_stress":
+                    self.assertGreater(m["word_count"], 256, "Mega pipeline stress kernel must exceed legacy 256-word Program Store limit")
                 words = m["words_u32"]
                 self.assertEqual(words[-1], 0x0000302B, "Kernel must end with RV32I HALT (0x0000302b)")
 
@@ -353,6 +357,20 @@ L_exit:
                 for rb in sim["readbacks"]:
                     self.assertEqual(rb["mismatch_count"], 0, f"Mismatch in {kname}:{rb['label']}")
                     self.assertEqual(rb["word_count"], 64)
+
+            campaign = cuda_runner.run_rv32im_predicated_bfs_stress_campaign(
+                out_dir=out_dir,
+                target="sim",
+                kria_host="ubuntu@192.168.0.84",
+                ssh_jump=None,
+                sudo_password="petalinux",
+            )
+            self.assertTrue(campaign["all_passed"])
+            self.assertEqual(campaign["topologies_tested"], 4)
+            self.assertEqual(campaign["total_verified_ddr_words"], 11520)
+            for topo in campaign["topologies"]:
+                self.assertEqual(topo["result"], "PASS")
+                self.assertEqual(topo["total_nodes_visited"], 64)
 
 
 if __name__ == "__main__":

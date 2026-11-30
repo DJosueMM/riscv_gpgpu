@@ -1,0 +1,4386 @@
+{
+  "pipeline": "CUDA_CU_TO_PTX32_TO_RV32I_TO_4CU_GPGPU",
+  "target": "both",
+  "kernels_executed": 6,
+  "all_passed": true,
+  "reports": [
+    {
+      "kernel_name": "rv32im_int32_gemv_row",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rv32im_kernels.cu",
+      "word_count": 66,
+      "spec_path": "/mnt/riscv_gpgpu/build/cuda_fpga_run/rv32im_int32_gemv_row.spec",
+      "thread_bases": [
+        0,
+        16,
+        32,
+        48,
+        64,
+        80,
+        96,
+        112,
+        128,
+        144,
+        160,
+        176,
+        192,
+        208,
+        224,
+        240
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 4224,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 1,
+            "thread_base": 16,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 2,
+            "thread_base": 32,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 3,
+            "thread_base": 48,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 4,
+            "thread_base": 64,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 5,
+            "thread_base": 80,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 6,
+            "thread_base": 96,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 7,
+            "thread_base": 112,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 8,
+            "thread_base": 128,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 9,
+            "thread_base": 144,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 10,
+            "thread_base": 160,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 11,
+            "thread_base": 176,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 12,
+            "thread_base": 192,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 13,
+            "thread_base": 208,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 14,
+            "thread_base": 224,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 15,
+            "thread_base": 240,
+            "status": "0xf06",
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          4294964052,
+          4294966205,
+          4294966402,
+          4294966977,
+          151,
+          156,
+          4294967166,
+          1
+        ],
+        "verified_regions": 1,
+        "verified_words": 256,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 4224,
+        "total_polls_all_blocks": 1180,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 70,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 1,
+            "thread_base": 16,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 75,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 2,
+            "thread_base": 32,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 73,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 3,
+            "thread_base": 48,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 72,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 4,
+            "thread_base": 64,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 75,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 5,
+            "thread_base": 80,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 75,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 6,
+            "thread_base": 96,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 75,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 7,
+            "thread_base": 112,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 75,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 8,
+            "thread_base": 128,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 76,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 9,
+            "thread_base": 144,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 72,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 10,
+            "thread_base": 160,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 73,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 11,
+            "thread_base": 176,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 75,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 12,
+            "thread_base": 192,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 73,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 13,
+            "thread_base": 208,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 75,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 14,
+            "thread_base": 224,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 74,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 15,
+            "thread_base": 240,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 72,
+            "total_retired": 264,
+            "cu_retired": [
+              66,
+              66,
+              66,
+              66
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          4294964052,
+          4294966205,
+          4294966402,
+          4294966977,
+          151,
+          156,
+          4294967166,
+          1
+        ],
+        "verified_regions": 1,
+        "verified_words": 256,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rv32im_euclidean_knn_3d",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rv32im_kernels.cu",
+      "word_count": 39,
+      "spec_path": "/mnt/riscv_gpgpu/build/cuda_fpga_run/rv32im_euclidean_knn_3d.spec",
+      "thread_bases": [
+        0,
+        16,
+        32,
+        48,
+        64,
+        80,
+        96,
+        112,
+        128,
+        144,
+        160,
+        176,
+        192,
+        208,
+        224,
+        240
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 2496,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 1,
+            "thread_base": 16,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 2,
+            "thread_base": 32,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 3,
+            "thread_base": 48,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 4,
+            "thread_base": 64,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 5,
+            "thread_base": 80,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 6,
+            "thread_base": 96,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 7,
+            "thread_base": 112,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 8,
+            "thread_base": 128,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 9,
+            "thread_base": 144,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 10,
+            "thread_base": 160,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 11,
+            "thread_base": 176,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 12,
+            "thread_base": 192,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 13,
+            "thread_base": 208,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 14,
+            "thread_base": 224,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 15,
+            "thread_base": 240,
+            "status": "0xf06",
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          10289,
+          4118,
+          1649,
+          2882,
+          3817,
+          1414,
+          2493,
+          5634
+        ],
+        "verified_regions": 1,
+        "verified_words": 256,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 2496,
+        "total_polls_all_blocks": 683,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 44,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 1,
+            "thread_base": 16,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 43,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 2,
+            "thread_base": 32,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 44,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 3,
+            "thread_base": 48,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 41,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 4,
+            "thread_base": 64,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 43,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 5,
+            "thread_base": 80,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 44,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 6,
+            "thread_base": 96,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 44,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 7,
+            "thread_base": 112,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 41,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 8,
+            "thread_base": 128,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 43,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 9,
+            "thread_base": 144,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 42,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 10,
+            "thread_base": 160,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 42,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 11,
+            "thread_base": 176,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 42,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 12,
+            "thread_base": 192,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 43,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 13,
+            "thread_base": 208,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 42,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 14,
+            "thread_base": 224,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 42,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 15,
+            "thread_base": 240,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 43,
+            "total_retired": 156,
+            "cu_retired": [
+              39,
+              39,
+              39,
+              39
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          10289,
+          4118,
+          1649,
+          2882,
+          3817,
+          1414,
+          2493,
+          5634
+        ],
+        "verified_regions": 1,
+        "verified_words": 256,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rv32im_hash_divrem_mix",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rv32im_kernels.cu",
+      "word_count": 65,
+      "spec_path": "/mnt/riscv_gpgpu/build/cuda_fpga_run/rv32im_hash_divrem_mix.spec",
+      "thread_bases": [
+        0,
+        16,
+        32,
+        48,
+        64,
+        80,
+        96,
+        112,
+        128,
+        144,
+        160,
+        176,
+        192,
+        208,
+        224,
+        240
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 4160,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 1,
+            "thread_base": 16,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 2,
+            "thread_base": 32,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 3,
+            "thread_base": 48,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 4,
+            "thread_base": 64,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 5,
+            "thread_base": 80,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 6,
+            "thread_base": 96,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 7,
+            "thread_base": 112,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 8,
+            "thread_base": 128,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 9,
+            "thread_base": 144,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 10,
+            "thread_base": 160,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 11,
+            "thread_base": 176,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 12,
+            "thread_base": 192,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 13,
+            "thread_base": 208,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 14,
+            "thread_base": 224,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 15,
+            "thread_base": 240,
+            "status": "0xf06",
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          4294966913,
+          278,
+          4294967081,
+          173,
+          4294967153,
+          120,
+          4294967193,
+          89
+        ],
+        "verified_regions": 5,
+        "verified_words": 1280,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 4160,
+        "total_polls_all_blocks": 1109,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 70,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 1,
+            "thread_base": 16,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 70,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 2,
+            "thread_base": 32,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 69,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 3,
+            "thread_base": 48,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 71,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 4,
+            "thread_base": 64,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 70,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 5,
+            "thread_base": 80,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 69,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 6,
+            "thread_base": 96,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 70,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 7,
+            "thread_base": 112,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 70,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 8,
+            "thread_base": 128,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 70,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 9,
+            "thread_base": 144,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 70,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 10,
+            "thread_base": 160,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 68,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 11,
+            "thread_base": 176,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 68,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 12,
+            "thread_base": 192,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 69,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 13,
+            "thread_base": 208,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 68,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 14,
+            "thread_base": 224,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 67,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 15,
+            "thread_base": 240,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 70,
+            "total_retired": 260,
+            "cu_retired": [
+              65,
+              65,
+              65,
+              65
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          4294966913,
+          278,
+          4294967081,
+          173,
+          4294967153,
+          120,
+          4294967193,
+          89
+        ],
+        "verified_regions": 5,
+        "verified_words": 1280,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rv32im_bfs_predicated_push",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rv32im_kernels.cu",
+      "word_count": 93,
+      "spec_path": "/mnt/riscv_gpgpu/build/cuda_fpga_run/rv32im_bfs_predicated_push.spec",
+      "thread_bases": [
+        0,
+        16,
+        32,
+        48,
+        64,
+        80,
+        96,
+        112,
+        128,
+        144,
+        160,
+        176,
+        192,
+        208,
+        224,
+        240
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 5952,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 1,
+            "thread_base": 16,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 2,
+            "thread_base": 32,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 3,
+            "thread_base": 48,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 4,
+            "thread_base": 64,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 5,
+            "thread_base": 80,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 6,
+            "thread_base": 96,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 7,
+            "thread_base": 112,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 8,
+            "thread_base": 128,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 9,
+            "thread_base": 144,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 10,
+            "thread_base": 160,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 11,
+            "thread_base": 176,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 12,
+            "thread_base": 192,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 13,
+            "thread_base": 208,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 14,
+            "thread_base": 224,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 15,
+            "thread_base": 240,
+            "status": "0xf06",
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "verified_regions": 3,
+        "verified_words": 768,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 5952,
+        "total_polls_all_blocks": 1137,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 78,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 1,
+            "thread_base": 16,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 70,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 2,
+            "thread_base": 32,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 68,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 3,
+            "thread_base": 48,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 69,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 4,
+            "thread_base": 64,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 70,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 5,
+            "thread_base": 80,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 72,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 6,
+            "thread_base": 96,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 70,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 7,
+            "thread_base": 112,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 72,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 8,
+            "thread_base": 128,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 73,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 9,
+            "thread_base": 144,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 71,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 10,
+            "thread_base": 160,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 70,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 11,
+            "thread_base": 176,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 68,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 12,
+            "thread_base": 192,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 70,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 13,
+            "thread_base": 208,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 72,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 14,
+            "thread_base": 224,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 72,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 15,
+            "thread_base": 240,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 72,
+            "total_retired": 372,
+            "cu_retired": [
+              93,
+              93,
+              93,
+              93
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "verified_regions": 3,
+        "verified_words": 768,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rv32im_subword_2d_conv_quant",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rv32im_kernels.cu",
+      "word_count": 82,
+      "spec_path": "/mnt/riscv_gpgpu/build/cuda_fpga_run/rv32im_subword_2d_conv_quant.spec",
+      "thread_bases": [
+        0,
+        16,
+        32,
+        48,
+        64,
+        80,
+        96,
+        112,
+        128,
+        144,
+        160,
+        176,
+        192,
+        208,
+        224,
+        240
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 5248,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 1,
+            "thread_base": 16,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 2,
+            "thread_base": 32,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 3,
+            "thread_base": 48,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 4,
+            "thread_base": 64,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 5,
+            "thread_base": 80,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 6,
+            "thread_base": 96,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 7,
+            "thread_base": 112,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 8,
+            "thread_base": 128,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 9,
+            "thread_base": 144,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 10,
+            "thread_base": 160,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 11,
+            "thread_base": 176,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 12,
+            "thread_base": 192,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 13,
+            "thread_base": 208,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 14,
+            "thread_base": 224,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 15,
+            "thread_base": 240,
+            "status": "0xf06",
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          2527,
+          3003,
+          4294962512,
+          1418,
+          19482,
+          4294964417,
+          3915,
+          4294947334
+        ],
+        "verified_regions": 2,
+        "verified_words": 512,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 5248,
+        "total_polls_all_blocks": 1202,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 76,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 1,
+            "thread_base": 16,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 74,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 2,
+            "thread_base": 32,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 75,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 3,
+            "thread_base": 48,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 76,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 4,
+            "thread_base": 64,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 75,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 5,
+            "thread_base": 80,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 76,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 6,
+            "thread_base": 96,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 75,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 7,
+            "thread_base": 112,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 75,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 8,
+            "thread_base": 128,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 76,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 9,
+            "thread_base": 144,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 76,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 10,
+            "thread_base": 160,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 76,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 11,
+            "thread_base": 176,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 75,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 12,
+            "thread_base": 192,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 72,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 13,
+            "thread_base": 208,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 76,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 14,
+            "thread_base": 224,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 75,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 15,
+            "thread_base": 240,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 74,
+            "total_retired": 328,
+            "cu_retired": [
+              82,
+              82,
+              82,
+              82
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          2527,
+          3003,
+          4294962512,
+          1418,
+          19482,
+          4294964417,
+          3915,
+          4294947334
+        ],
+        "verified_regions": 2,
+        "verified_words": 512,
+        "mismatch_count": 0
+      }
+    },
+    {
+      "kernel_name": "rv32im_mega_pipeline_stress",
+      "source_path": "/mnt/riscv_gpgpu/cuda_demo/rv32im_kernels.cu",
+      "word_count": 567,
+      "spec_path": "/mnt/riscv_gpgpu/build/cuda_fpga_run/rv32im_mega_pipeline_stress.spec",
+      "thread_bases": [
+        0,
+        16,
+        32,
+        48,
+        64,
+        80,
+        96,
+        112,
+        128,
+        144,
+        160,
+        176,
+        192,
+        208,
+        224,
+        240
+      ],
+      "sim": {
+        "result": "PASS",
+        "total_retired_all_blocks": 36288,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 1,
+            "thread_base": 16,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 2,
+            "thread_base": 32,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 3,
+            "thread_base": 48,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 4,
+            "thread_base": 64,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 5,
+            "thread_base": 80,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 6,
+            "thread_base": 96,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 7,
+            "thread_base": 112,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 8,
+            "thread_base": 128,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 9,
+            "thread_base": 144,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 10,
+            "thread_base": 160,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 11,
+            "thread_base": 176,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 12,
+            "thread_base": 192,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 13,
+            "thread_base": 208,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 14,
+            "thread_base": 224,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          },
+          {
+            "block_index": 15,
+            "thread_base": 240,
+            "status": "0xf06",
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x10f02",
+              "0x10f02",
+              "0x10f02",
+              "0x10f02"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          832529576,
+          308349198,
+          2845896508,
+          760311258,
+          723137743,
+          588231075,
+          2877364797,
+          1297208602
+        ],
+        "verified_regions": 3,
+        "verified_words": 768,
+        "mismatch_count": 0
+      },
+      "kria": {
+        "result": "PASS",
+        "observed_id": "0x4d435301",
+        "observed_version": "0x10004",
+        "observed_caps": "0x4000f",
+        "total_retired_all_blocks": 36288,
+        "total_polls_all_blocks": 4835,
+        "block_launches": [
+          {
+            "block_index": 0,
+            "thread_base": 0,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 304,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 1,
+            "thread_base": 16,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 299,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 2,
+            "thread_base": 32,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 301,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 3,
+            "thread_base": 48,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 304,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 4,
+            "thread_base": 64,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 302,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 5,
+            "thread_base": 80,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 303,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 6,
+            "thread_base": 96,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 301,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 7,
+            "thread_base": 112,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 301,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 8,
+            "thread_base": 128,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 304,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 9,
+            "thread_base": 144,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 303,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 10,
+            "thread_base": 160,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 304,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 11,
+            "thread_base": 176,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 304,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 12,
+            "thread_base": 192,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 302,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 13,
+            "thread_base": 208,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 304,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 14,
+            "thread_base": 224,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 303,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          },
+          {
+            "block_index": 15,
+            "thread_base": 240,
+            "status": "0xf06",
+            "pending": "0x1",
+            "polls": 296,
+            "total_retired": 2268,
+            "cu_retired": [
+              567,
+              567,
+              567,
+              567
+            ],
+            "cu_status": [
+              "0x2",
+              "0x2",
+              "0x2",
+              "0x2"
+            ]
+          }
+        ],
+        "sample_output_first_8": [
+          832529576,
+          308349198,
+          2845896508,
+          760311258,
+          723137743,
+          588231075,
+          2877364797,
+          1297208602
+        ],
+        "verified_regions": 3,
+        "verified_words": 768,
+        "mismatch_count": 0
+      }
+    }
+  ],
+  "rv32im_stress_campaign": {
+    "campaign": "RV32IM_PREDICATED_SW_COND_CROSS_LANE_BFS_STRESS",
+    "target": "both",
+    "topologies_tested": 4,
+    "total_kria_block_launches": 150,
+    "total_kria_retired_instructions": 56280,
+    "total_kria_polls": 11396,
+    "total_verified_ddr_words": 11520,
+    "all_passed": true,
+    "topologies": [
+      {
+        "topology": "cross_lane_ring_shift",
+        "description": "Cross-lane ring +5 chord shift (`+1` and `+5` modulo 64 across all 4 CUs)",
+        "n_nodes": 64,
+        "bfs_levels_executed": 7,
+        "block_launches": 35,
+        "total_nodes_visited": 64,
+        "final_cost_histogram": {
+          "0": 4,
+          "1": 8,
+          "2": 12,
+          "3": 16,
+          "4": 12,
+          "5": 8,
+          "6": 4
+        },
+        "levels": [
+          {
+            "hop": 0,
+            "active_frontier_in": 4,
+            "newly_discovered": 8,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 376
+          },
+          {
+            "hop": 1,
+            "active_frontier_in": 8,
+            "newly_discovered": 12,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 377
+          },
+          {
+            "hop": 2,
+            "active_frontier_in": 12,
+            "newly_discovered": 16,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 384
+          },
+          {
+            "hop": 3,
+            "active_frontier_in": 16,
+            "newly_discovered": 12,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 384
+          },
+          {
+            "hop": 4,
+            "active_frontier_in": 12,
+            "newly_discovered": 8,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 385
+          },
+          {
+            "hop": 5,
+            "active_frontier_in": 8,
+            "newly_discovered": 4,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 371
+          },
+          {
+            "hop": 6,
+            "active_frontier_in": 4,
+            "newly_discovered": 0,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 384
+          }
+        ],
+        "result": "PASS"
+      },
+      {
+        "topology": "cross_cu_butterfly_perm",
+        "description": "Cross-CU XOR-13 butterfly + prime-17 stride permutation",
+        "n_nodes": 64,
+        "bfs_levels_executed": 8,
+        "block_launches": 40,
+        "total_nodes_visited": 64,
+        "final_cost_histogram": {
+          "0": 4,
+          "1": 8,
+          "2": 10,
+          "3": 13,
+          "4": 14,
+          "5": 11,
+          "6": 3,
+          "7": 1
+        },
+        "levels": [
+          {
+            "hop": 0,
+            "active_frontier_in": 4,
+            "newly_discovered": 8,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 391
+          },
+          {
+            "hop": 1,
+            "active_frontier_in": 8,
+            "newly_discovered": 10,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 384
+          },
+          {
+            "hop": 2,
+            "active_frontier_in": 10,
+            "newly_discovered": 13,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 384
+          },
+          {
+            "hop": 3,
+            "active_frontier_in": 13,
+            "newly_discovered": 14,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 380
+          },
+          {
+            "hop": 4,
+            "active_frontier_in": 14,
+            "newly_discovered": 11,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 379
+          },
+          {
+            "hop": 5,
+            "active_frontier_in": 11,
+            "newly_discovered": 3,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 377
+          },
+          {
+            "hop": 6,
+            "active_frontier_in": 3,
+            "newly_discovered": 1,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 375
+          },
+          {
+            "hop": 7,
+            "active_frontier_in": 1,
+            "newly_discovered": 0,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 370
+          }
+        ],
+        "result": "PASS"
+      },
+      {
+        "topology": "non_partitioned_mesh_2d",
+        "description": "8x8 non-partitioned mesh (`+1` horizontal and `+9` diagonal cross-lane wavefront)",
+        "n_nodes": 64,
+        "bfs_levels_executed": 8,
+        "block_launches": 40,
+        "total_nodes_visited": 64,
+        "final_cost_histogram": {
+          "0": 8,
+          "1": 8,
+          "2": 8,
+          "3": 8,
+          "4": 8,
+          "5": 8,
+          "6": 8,
+          "7": 8
+        },
+        "levels": [
+          {
+            "hop": 0,
+            "active_frontier_in": 8,
+            "newly_discovered": 8,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 376
+          },
+          {
+            "hop": 1,
+            "active_frontier_in": 8,
+            "newly_discovered": 8,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 377
+          },
+          {
+            "hop": 2,
+            "active_frontier_in": 8,
+            "newly_discovered": 8,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 381
+          },
+          {
+            "hop": 3,
+            "active_frontier_in": 8,
+            "newly_discovered": 8,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 382
+          },
+          {
+            "hop": 4,
+            "active_frontier_in": 8,
+            "newly_discovered": 8,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 380
+          },
+          {
+            "hop": 5,
+            "active_frontier_in": 8,
+            "newly_discovered": 8,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 380
+          },
+          {
+            "hop": 6,
+            "active_frontier_in": 8,
+            "newly_discovered": 8,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 379
+          },
+          {
+            "hop": 7,
+            "active_frontier_in": 8,
+            "newly_discovered": 0,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 380
+          }
+        ],
+        "result": "PASS"
+      },
+      {
+        "topology": "scrambled_expander_digraph",
+        "description": "Scrambled affine expander (`(3*i + 7) % 64` and `(i + 19) % 64` from 2 seeds)",
+        "n_nodes": 64,
+        "bfs_levels_executed": 7,
+        "block_launches": 35,
+        "total_nodes_visited": 64,
+        "final_cost_histogram": {
+          "0": 2,
+          "1": 4,
+          "2": 7,
+          "3": 13,
+          "4": 19,
+          "5": 16,
+          "6": 3
+        },
+        "levels": [
+          {
+            "hop": 0,
+            "active_frontier_in": 2,
+            "newly_discovered": 4,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 376
+          },
+          {
+            "hop": 1,
+            "active_frontier_in": 4,
+            "newly_discovered": 7,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 387
+          },
+          {
+            "hop": 2,
+            "active_frontier_in": 7,
+            "newly_discovered": 13,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 381
+          },
+          {
+            "hop": 3,
+            "active_frontier_in": 13,
+            "newly_discovered": 19,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 378
+          },
+          {
+            "hop": 4,
+            "active_frontier_in": 19,
+            "newly_discovered": 16,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 378
+          },
+          {
+            "hop": 5,
+            "active_frontier_in": 16,
+            "newly_discovered": 3,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 381
+          },
+          {
+            "hop": 6,
+            "active_frontier_in": 3,
+            "newly_discovered": 0,
+            "sim_retired": 1876,
+            "kria_retired": 1876,
+            "kria_polls": 379
+          }
+        ],
+        "result": "PASS"
+      }
+    ]
+  }
+}
