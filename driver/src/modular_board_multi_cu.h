@@ -43,6 +43,47 @@ inline constexpr std::array<std::uint32_t, 24> cuda_vector_add_16t_program {
     0x0003a303u, 0x005303b3u, 0x0074a023u, 0x0000302bu
 };
 
+// 19-instruction 16-thread Grid-Stride 1D 3-Tap Stencil / Convolution kernel (N=64):
+// Reads parameter block at 0x60000310 (IN=0x60000700, OUT=0x60000900, N=64).
+// Each thread tid = x3 (0..15) loops over i = tid, tid+16, tid+32, tid+48 (4 iterations/thread)
+// computing OUT[i] = IN[i] + 2 * IN[i+1] + IN[i+2].
+// Retires 6 + 4 * 12 + 1 = 55 instructions per CU (220 total across 4 CUs),
+// issuing 16 * 4 * 3 + 4 * 3 = 204 AXI4 loads and 64 AXI4 stores.
+inline constexpr std::array<std::uint32_t, 19> stencil_3tap_64_program {
+    0x600000b7u, 0x31008293u, 0x0002a303u, 0x0042a383u,
+    0x0082a403u, 0x00018493u, 0x00249513u, 0x00a305b3u,
+    0x0005a603u, 0x0045a683u, 0x0085a703u, 0x00169693u,
+    0x00d607b3u, 0x00e787b3u, 0x00a38833u, 0x00f82023u,
+    0x01048493u, 0xfc84cae3u, 0x0000302bu
+};
+
+// 26-instruction 16-thread Nested-Loop 4-Round XORShift32 + Golden-Ratio Hash kernel (N=64):
+// Reads parameter block at 0x60000320 (IN=0x60000B00, OUT=0x60000D00, ROUNDS=4, K=0x9E3779B9).
+// Outer loop: 4 grid-stride iterations per thread (i = tid, tid+16, tid+32, tid+48).
+// Inner loop: 4 rounds of XORShift32 (x ^= x << 13; x ^= x >> 17; x ^= x << 5; x += 0x9E3779B9).
+// Retires 7 + 4 * (4 + 4 * 9 + 5) + 1 = 188 instructions per CU (752 total across 4 CUs).
+inline constexpr std::array<std::uint32_t, 26> xorshift_hash_64_program {
+    0x600000b7u, 0x32008293u, 0x0002a303u, 0x0042a383u,
+    0x0082a403u, 0x00c2a483u, 0x00018513u, 0x00251593u,
+    0x00b30633u, 0x00062683u, 0x00000713u, 0x00d69793u,
+    0x00f6c6b3u, 0x0116d793u, 0x00f6c6b3u, 0x00569793u,
+    0x00f6c6b3u, 0x009686b3u, 0x00170713u, 0xfe8740e3u,
+    0x00b38833u, 0x00d82023u, 0x01050513u, 0x04000893u,
+    0xfb154ee3u, 0x0000302bu
+};
+
+constexpr std::uint32_t xorshift_golden_const = 0x9e3779b9u;
+
+inline constexpr std::uint32_t computeXorShiftHash(std::uint32_t v, unsigned rounds = 4) noexcept {
+    for (unsigned r = 0; r < rounds; ++r) {
+        v ^= (v << 13);
+        v ^= (v >> 17);
+        v ^= (v << 5);
+        v += xorshift_golden_const;
+    }
+    return v;
+}
+
 struct Options {
     int control_fd = -1;
     int ddr_fd = -1;
@@ -60,6 +101,7 @@ struct SubtestResult {
     std::uint32_t polls = 0;
     std::uint16_t snapshot_sequence = 0;
     std::uint64_t total_retired = 0;
+    std::uint32_t verified_words = 16;
     std::array<std::uint32_t, 4> cu_retired {};
     std::array<std::uint32_t, 4> cu_status {};
     std::array<std::uint32_t, 16> expected {};
@@ -79,6 +121,8 @@ struct Result {
     std::vector<modular_sentinel::SessionRecord> sessions;
     SubtestResult test1_sentinel {"sentinel_16t"};
     SubtestResult test2_cuda_vector_add {"cuda_vector_add_16t"};
+    SubtestResult test3_stencil_64 {"stencil_3tap_64"};
+    SubtestResult test4_xorshift_hash_64 {"xorshift_hash_64"};
 };
 
 Result run(std::uint32_t poll_budget, const modular_sentinel::Factory& factory);

@@ -358,13 +358,13 @@ DATAFLOW graph is deadlock-free. No board rebuild before the relevant I gate.
    [4-CU adapter](../../fpga/rtl/modular_multi_core_adapter.v),
    [4-CU KV260 wrapper](../../fpga/rtl/modular_multi_kv260_wrapper.v) and
    [4-CU XSim testbench](../../tests/rtl/modular_multi_core_tb.sv):
-   `MODULAR_MULTI_CORE_TCL_PASS` in Vivado XSim (519,180 clocks / 482 HLS ticks,
-   120 fetches/instructions, 128 memory requests/responses, 96 AXI AR/R,
-   32 AXI AW/W/B). Passes both Test 1 (16-thread parallel sentinel store across
-   4 CUs, 24 retired instructions, 16 distinct DDR words `0x500..0x50F`) and
-   Test 2 (real Clang CUDA `vector_add.cu` -> PTX32 -> RV32I kernel executing
-   across 4 CUs x 4 lanes = 16 parallel threads via `CFG_AUTOSEED`, 96 retired
-   instructions, verifying all 16 DDR output elements `C[0..15] = A[0..15] + B[0..15]`).
+   `MODULAR_MULTI_CORE_TCL_PASS` in Vivado XSim (**3,301,502 clocks / 3,050 HLS ticks,
+   1,092 fetches/instructions, 624 memory requests/responses, 464 AXI AR/R,
+   160 AXI AW/W/B**). Passes all 4 multi-CU 16-thread kernels:
+   - **Test 1 (`sentinel_16t`)**: 16-thread parallel sentinel store across 4 CUs (24 retired instructions, 16 distinct DDR words `0x500..0x50F`).
+   - **Test 2 (`cuda_vector_add_16t`)**: real Clang CUDA `vector_add.cu` -> PTX32 -> RV32I kernel executing across 4 CUs x 4 lanes = 16 parallel threads via `CFG_AUTOSEED` (96 retired instructions, verifying all 16 DDR output elements `C[0..15] = A[0..15] + B[0..15]`).
+   - **Test 3 (`stencil_3tap_64`)**: 16-thread 64-element Grid-Stride 1D 3-Tap Stencil / Convolution (`OUT[i] = IN[i] + 2*IN[i+1] + IN[i+2]`, 4 loop iterations/thread with backward `BLT`, 55 retired/CU = 220 total retired, 268 AXI4 memory transactions, verifying all 64 output elements).
+   - **Test 4 (`xorshift_hash_64`)**: 16-thread 64-element Nested-Loop 4-Round XORShift32 + Golden-Ratio Stream Cipher/Hash (`x ^= x<<13; x ^= x>>17; x ^= x<<5; x += 0x9E3779B9`, outer grid-stride loop x inner 4-round loop, 188 retired/CU = 752 total retired, verifying all 64 output elements).
 - [4-CU KV260 Vivado synthesis, implementation & bitstream package](../../fpga/scripts/build_modular_multi_kv260.tcl):
    `MODULAR_MULTI_KV260_IMPLEMENT_PASS` and `MODULAR_MULTI_KV260_PASS_PACKAGED`
    ([package_modular_multi_kv260.tcl](../../fpga/scripts/package_modular_multi_kv260.tcl))

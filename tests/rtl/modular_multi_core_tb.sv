@@ -159,7 +159,7 @@ module modular_multi_core_tb;
     integer cycles = 0, fetches = 0, instructions = 0, requests = 0, responses = 0;
     always @(posedge clk) if (rstn) begin
         cycles <= cycles + 1;
-        if (cycles > 2500000)
+        if (cycles > 5000000)
             $fatal(1, "4-CU watchdog timeout cycles=%0d ticks=%0d status=%h", cycles, ticks, status);
         if (protocol_fault)
             $fatal(1, "4-CU shell protocol fault at tick %0d", ticks);
@@ -228,8 +228,11 @@ module modular_multi_core_tb;
     endtask
 
     reg test_pass = 0;
-    integer cu, lane, tid;
+    integer cu, lane, tid, elem, round_idx;
     reg [31:0] sentinel_prog [0:5];
+    reg [31:0] stencil_prog [0:18];
+    reg [31:0] xorshift_prog [0:25];
+    reg [31:0] hash_val, exp_val;
 
     initial begin
         // 6-instruction 16-thread parallel sentinel program:
@@ -245,6 +248,55 @@ module modular_multi_core_tb;
         sentinel_prog[3] = 32'h50018213;
         sentinel_prog[4] = 32'h0040a023;
         sentinel_prog[5] = 32'h0000302b;
+
+        // 19-instruction 16-thread 64-Element Grid-Stride 1D 3-Tap Stencil program:
+        stencil_prog[0]  = 32'h600000b7;
+        stencil_prog[1]  = 32'h31008293;
+        stencil_prog[2]  = 32'h0002a303;
+        stencil_prog[3]  = 32'h0042a383;
+        stencil_prog[4]  = 32'h0082a403;
+        stencil_prog[5]  = 32'h00018493;
+        stencil_prog[6]  = 32'h00249513;
+        stencil_prog[7]  = 32'h00a305b3;
+        stencil_prog[8]  = 32'h0005a603;
+        stencil_prog[9]  = 32'h0045a683;
+        stencil_prog[10] = 32'h0085a703;
+        stencil_prog[11] = 32'h00169693;
+        stencil_prog[12] = 32'h00d607b3;
+        stencil_prog[13] = 32'h00e787b3;
+        stencil_prog[14] = 32'h00a38833;
+        stencil_prog[15] = 32'h00f82023;
+        stencil_prog[16] = 32'h01048493;
+        stencil_prog[17] = 32'hfc84cae3;
+        stencil_prog[18] = 32'h0000302b;
+
+        // 26-instruction 16-thread 64-Element Nested-Loop 4-Round XORShift32/Hash program:
+        xorshift_prog[0]  = 32'h600000b7;
+        xorshift_prog[1]  = 32'h32008293;
+        xorshift_prog[2]  = 32'h0002a303;
+        xorshift_prog[3]  = 32'h0042a383;
+        xorshift_prog[4]  = 32'h0082a403;
+        xorshift_prog[5]  = 32'h00c2a483;
+        xorshift_prog[6]  = 32'h00018513;
+        xorshift_prog[7]  = 32'h00251593;
+        xorshift_prog[8]  = 32'h00b30633;
+        xorshift_prog[9]  = 32'h00062683;
+        xorshift_prog[10] = 32'h00000713;
+        xorshift_prog[11] = 32'h00d69793;
+        xorshift_prog[12] = 32'h00f6c6b3;
+        xorshift_prog[13] = 32'h0116d793;
+        xorshift_prog[14] = 32'h00f6c6b3;
+        xorshift_prog[15] = 32'h00569793;
+        xorshift_prog[16] = 32'h00f6c6b3;
+        xorshift_prog[17] = 32'h009686b3;
+        xorshift_prog[18] = 32'h00170713;
+        xorshift_prog[19] = 32'hfe8740e3;
+        xorshift_prog[20] = 32'h00b38833;
+        xorshift_prog[21] = 32'h00d82023;
+        xorshift_prog[22] = 32'h01050513;
+        xorshift_prog[23] = 32'h04000893;
+        xorshift_prog[24] = 32'hfb154ee3;
+        xorshift_prog[25] = 32'h0000302b;
 
         repeat (10) @(negedge clk);
         rstn = 1'b1;
@@ -382,6 +434,140 @@ module modular_multi_core_tb;
                 $fatal(1, "Test 2 C[%0d]=%0d expected %0d",
                        tid, ddr_mem[(32'h600 >> 2) + tid], 32'd3000 + tid * 10);
         end
+        write_csr(32'h020, 32'hF, 2'b00); // Clear IRQ_PENDING
+        $display("TEST2_16THREAD_CUDA_VECADD_PASS: cycles=%0d ticks=%0d fetches=%0d requests=%0d total_retired=%0d",
+                 cycles, ticks, fetches, requests, CUDA_WORDS * 4);
+
+        // ====================================================================
+        // TEST 3: 16-Thread 64-Element Grid-Stride 1D 3-Tap Stencil across 4 CUs
+        // ====================================================================
+        write_csr(32'h014, (32'd6 << 16) | 32'd5, 2'b00); // COMMAND = SOFTRESET (seq 6)
+        read_csr(32'h00c, 2'b00);
+        if (value !== 32'd0) $fatal(1, "Test 3 STATUS not cleared after SOFTRESET: %h", value);
+
+        // Initialize DDR parameter block at 0x60000310, IN[0..65] at 0x60000700, OUT[0..63] at 0x60000900
+        ddr_mem[32'h310 >> 2] = 32'h60000700;
+        ddr_mem[32'h314 >> 2] = 32'h60000900;
+        ddr_mem[32'h318 >> 2] = 32'd64;
+        for (elem = 0; elem < 66; elem = elem + 1) begin
+            ddr_mem[(32'h700 >> 2) + elem] = 32'd100 + elem * 5 + (elem & 3);
+        end
+        for (elem = 0; elem < 64; elem = elem + 1) begin
+            ddr_mem[(32'h900 >> 2) + elem] = 32'hcafe0000 | elem;
+        end
+
+        // Load 19-word Grid-Stride 1D 3-Tap Stencil kernel
+        write_csr(32'h11c, 32'd0, 2'b00); // Loader BEGIN
+        for (i = 0; i < 19; i = i + 1) begin
+            write_csr(32'h110, i * 4, 2'b00);
+            write_csr(32'h114, stencil_prog[i], 2'b00);
+            write_csr(32'h11c, 32'd1, 2'b00); // Loader WRITE
+        end
+        write_csr(32'h110, 32'd0, 2'b00);
+        write_csr(32'h118, 32'd19, 2'b00);
+        write_csr(32'h11c, 32'd2, 2'b00); // Loader COMMIT
+
+        write_csr(32'h050, 32'd0, 2'b00); // CFG_AUTOSEED base=0
+        write_csr(32'h010, 32'd1, 2'b00);
+        write_csr(32'h024, 32'd0, 2'b00);
+        write_csr(32'h028, 32'd0, 2'b00);
+        write_csr(32'h02c, 32'h000FFFFF, 2'b00);
+        write_csr(32'h01c, 32'd15, 2'b00);
+        write_csr(32'h014, (32'd7 << 16) | 32'd1, 2'b00); // COMMAND = START (seq 7)
+
+        wait (irq && cu_done == 4'hF);
+        read_csr(32'h00c, 2'b00);
+        if (value[0] !== 1'b0 || value[1] !== 1'b1 || value[11:8] !== 4'hF || value[15:12] !== 4'h0)
+            $fatal(1, "Test 3 final STATUS mismatch: %h", value);
+
+        for (cu = 0; cu < 4; cu = cu + 1) begin
+            read_csr(32'h070 + cu * 4, 2'b00);
+            if (value !== 32'd55)
+                $fatal(1, "Test 3 CU%0d retired=%0d expected 55", cu, value);
+        end
+        write_csr(32'h014, (32'd8 << 16) | 32'd6, 2'b00); // COMMAND = SNAPSHOT (seq 8)
+        read_csr(32'h030, 2'b00);
+        if (value !== 32'd220)
+            $fatal(1, "Test 3 SNAP_LO=%0d expected 220", value);
+
+        for (elem = 0; elem < 64; elem = elem + 1) begin
+            exp_val = (32'd100 + elem * 5 + (elem & 3)) +
+                      2 * (32'd100 + (elem + 1) * 5 + ((elem + 1) & 3)) +
+                      (32'd100 + (elem + 2) * 5 + ((elem + 2) & 3));
+            if (ddr_mem[(32'h900 >> 2) + elem] !== exp_val)
+                $fatal(1, "Test 3 OUT[%0d]=%0d expected %0d",
+                       elem, ddr_mem[(32'h900 >> 2) + elem], exp_val);
+        end
+        write_csr(32'h020, 32'hF, 2'b00);
+        $display("TEST3_64ELEM_STENCIL_3TAP_PASS: cycles=%0d ticks=%0d fetches=%0d requests=%0d total_retired=220",
+                 cycles, ticks, fetches, requests);
+
+        // ====================================================================
+        // TEST 4: 16-Thread 64-Element Nested-Loop 4-Round XORShift32/Hash across 4 CUs
+        // ====================================================================
+        write_csr(32'h014, (32'd9 << 16) | 32'd5, 2'b00); // COMMAND = SOFTRESET (seq 9)
+        read_csr(32'h00c, 2'b00);
+        if (value !== 32'd0) $fatal(1, "Test 4 STATUS not cleared after SOFTRESET: %h", value);
+
+        // Initialize DDR parameter block at 0x60000320, IN[0..63] at 0x60000B00, OUT[0..63] at 0x60000D00
+        ddr_mem[32'h320 >> 2] = 32'h60000B00;
+        ddr_mem[32'h324 >> 2] = 32'h60000D00;
+        ddr_mem[32'h328 >> 2] = 32'd4;
+        ddr_mem[32'h32c >> 2] = 32'h9e3779b9;
+        for (elem = 0; elem < 64; elem = elem + 1) begin
+            ddr_mem[(32'hB00 >> 2) + elem] = 32'h13572468 + elem * 32'h00010001;
+            ddr_mem[(32'hD00 >> 2) + elem] = 32'hbeef0000 | elem;
+        end
+
+        // Load 26-word Nested-Loop XORShift32/Hash kernel
+        write_csr(32'h11c, 32'd0, 2'b00); // Loader BEGIN
+        for (i = 0; i < 26; i = i + 1) begin
+            write_csr(32'h110, i * 4, 2'b00);
+            write_csr(32'h114, xorshift_prog[i], 2'b00);
+            write_csr(32'h11c, 32'd1, 2'b00); // Loader WRITE
+        end
+        write_csr(32'h110, 32'd0, 2'b00);
+        write_csr(32'h118, 32'd26, 2'b00);
+        write_csr(32'h11c, 32'd2, 2'b00); // Loader COMMIT
+
+        write_csr(32'h050, 32'd0, 2'b00); // CFG_AUTOSEED base=0
+        write_csr(32'h010, 32'd1, 2'b00);
+        write_csr(32'h024, 32'd0, 2'b00);
+        write_csr(32'h028, 32'd0, 2'b00);
+        write_csr(32'h02c, 32'h000FFFFF, 2'b00);
+        write_csr(32'h01c, 32'd15, 2'b00);
+        write_csr(32'h014, (32'd10 << 16) | 32'd1, 2'b00); // COMMAND = START (seq 10)
+
+        wait (irq && cu_done == 4'hF);
+        read_csr(32'h00c, 2'b00);
+        if (value[0] !== 1'b0 || value[1] !== 1'b1 || value[11:8] !== 4'hF || value[15:12] !== 4'h0)
+            $fatal(1, "Test 4 final STATUS mismatch: %h", value);
+
+        for (cu = 0; cu < 4; cu = cu + 1) begin
+            read_csr(32'h070 + cu * 4, 2'b00);
+            if (value !== 32'd188)
+                $fatal(1, "Test 4 CU%0d retired=%0d expected 188", cu, value);
+        end
+        write_csr(32'h014, (32'd11 << 16) | 32'd6, 2'b00); // COMMAND = SNAPSHOT (seq 11)
+        read_csr(32'h030, 2'b00);
+        if (value !== 32'd752)
+            $fatal(1, "Test 4 SNAP_LO=%0d expected 752", value);
+
+        for (elem = 0; elem < 64; elem = elem + 1) begin
+            hash_val = 32'h13572468 + elem * 32'h00010001;
+            for (round_idx = 0; round_idx < 4; round_idx = round_idx + 1) begin
+                hash_val = hash_val ^ (hash_val << 13);
+                hash_val = hash_val ^ (hash_val >> 17);
+                hash_val = hash_val ^ (hash_val << 5);
+                hash_val = hash_val + 32'h9e3779b9;
+            end
+            if (ddr_mem[(32'hD00 >> 2) + elem] !== hash_val)
+                $fatal(1, "Test 4 OUT[%0d]=%h expected %h",
+                       elem, ddr_mem[(32'hD00 >> 2) + elem], hash_val);
+        end
+        write_csr(32'h020, 32'hF, 2'b00);
+        $display("TEST4_64ELEM_XORSHIFT32_HASH_PASS: cycles=%0d ticks=%0d fetches=%0d requests=%0d total_retired=752",
+                 cycles, ticks, fetches, requests);
 
         test_pass = 1'b1;
         begin

@@ -227,7 +227,16 @@ Result run(std::uint32_t poll_budget, const modular_sentinel::Factory& factory) 
         for (unsigned tid = 0; tid < 16; ++tid) {
             r.test1_sentinel.expected[tid] = 0x500u + tid;
             r.test2_cuda_vector_add.expected[tid] = 3000u + tid * 10u;
+            const auto i0 = tid;
+            r.test3_stencil_64.expected[tid] =
+                (100u + i0 * 5u + (i0 & 3u)) +
+                2u * (100u + (i0 + 1u) * 5u + ((i0 + 1u) & 3u)) +
+                (100u + (i0 + 2u) * 5u + ((i0 + 2u) & 3u));
+            r.test4_xorshift_hash_64.expected[tid] =
+                computeXorShiftHash(0x13572468u + tid * 0x10001u, 4u);
         }
+        r.test3_stencil_64.verified_words = 64u;
+        r.test4_xorshift_hash_64.verified_words = 64u;
 
         std::uint16_t seq = 0u;
         auto nextSeq = [&]() -> std::uint16_t {
@@ -387,7 +396,148 @@ Result run(std::uint32_t poll_budget, const modular_sentinel::Factory& factory) 
             r.test2_cuda_vector_add.ok = true;
         });
 
-        // 9. Final soft-reset so engine returns to clean idle state
+        // 9. Soft-reset before Test 3
+        session(Space::Control, "test3_reset", [&](Guard& g) {
+            discover4Cu(g, r, expected_done_status, 9u, seq);
+            issueCommand(g, nextSeq(), MODULAR_CSR_CMD_SOFTRESET);
+            discover4Cu(g, r, 0u, 0u, seq);
+        });
+
+        // 10. Stage Test 3 (64-element Grid-Stride 1D 3-Tap Stencil) in DDR
+        session(Space::Ddr, "test3_stage_ddr", [&](Guard& g) {
+            g.checkedWrite32(ddr_base + 0x310u, 0x60000700u); // IN_ptr
+            g.checkedWrite32(ddr_base + 0x314u, 0x60000900u); // OUT_ptr
+            g.checkedWrite32(ddr_base + 0x318u, 64u);         // N = 64
+            for (unsigned i = 0; i < 66; ++i) {
+                g.checkedWrite32(ddr_base + 0x700u + i * 4u, 100u + i * 5u + (i & 3u));
+            }
+            for (unsigned i = 0; i < 64; ++i) {
+                g.checkedWrite32(ddr_base + 0x900u + i * 4u, 0xcafe0000u | i);
+            }
+        });
+
+        // 11. Test 3: Load 19-word Grid-Stride 1D 3-Tap Stencil kernel (55 retired/CU, 220 total)
+        session(Space::Control, "test3_execute", [&](Guard& g) {
+            discover4Cu(g, r, 0u, 0u, seq);
+            r.phase = "test3_load";
+            loadProgram(g, stencil_3tap_64_program);
+            r.phase = "test3_autoseed";
+            g.write32(control_base + 0x50, 0u);
+            if (g.read32(control_base + 0x50) != 0u)
+                throw Stop{"autoseed_not_finished"};
+            r.phase = "test3_start";
+            g.checkedWrite32(control_base + 0x24, 0u);
+            g.checkedWrite32(control_base + 0x28, 0u);
+            g.checkedWrite32(control_base + 0x2c, 0x000fffffu);
+            g.checkedWrite32(control_base + 0x10, 1u);
+            r.gpu_may_be_running = true;
+            issueCommand(g, nextSeq(), MODULAR_CSR_CMD_START);
+            r.phase = "test3_wait";
+            waitCompletion(g, poll_budget, r.test3_stencil_64);
+            r.gpu_may_be_running = false;
+            r.phase = "test3_snapshot";
+            const auto snap_seq = nextSeq();
+            issueCommand(g, snap_seq, MODULAR_CSR_CMD_SNAPSHOT);
+            r.test3_stencil_64.snapshot_sequence = static_cast<std::uint16_t>(g.read32(control_base + 0x38));
+            r.test3_stencil_64.total_retired =
+                std::uint64_t(g.read32(control_base + 0x30)) |
+                (std::uint64_t(g.read32(control_base + 0x34)) << 32);
+            if (r.test3_stencil_64.snapshot_sequence != snap_seq ||
+                r.test3_stencil_64.total_retired != 220u) {
+                throw Stop{"test3_snapshot_mismatch"};
+            }
+            for (unsigned cu = 0; cu < 4; ++cu) {
+                r.test3_stencil_64.cu_status[cu]  = g.read32(control_base + 0x60 + cu * 4u);
+                r.test3_stencil_64.cu_retired[cu] = g.read32(control_base + 0x70 + cu * 4u);
+                if (r.test3_stencil_64.cu_retired[cu] != 55u)
+                    throw Stop{"test3_cu_retired_mismatch"};
+            }
+        });
+
+        // 12. Verify Test 3 DDR output OUT[0..63] at 0x60000900..0x600009FC
+        session(Space::Ddr, "test3_verify_ddr", [&](Guard& g) {
+            for (unsigned i = 0; i < 64; ++i) {
+                const auto val = g.read32(ddr_base + 0x900u + i * 4u);
+                if (i < 16) r.test3_stencil_64.actual[i] = val;
+                const auto exp =
+                    (100u + i * 5u + (i & 3u)) +
+                    2u * (100u + (i + 1u) * 5u + ((i + 1u) & 3u)) +
+                    (100u + (i + 2u) * 5u + ((i + 2u) & 3u));
+                if (val != exp)
+                    throw Stop{"test3_ddr_mismatch"};
+            }
+            r.test3_stencil_64.ok = true;
+        });
+
+        // 13. Soft-reset before Test 4
+        session(Space::Control, "test4_reset", [&](Guard& g) {
+            discover4Cu(g, r, expected_done_status, 9u, seq);
+            issueCommand(g, nextSeq(), MODULAR_CSR_CMD_SOFTRESET);
+            discover4Cu(g, r, 0u, 0u, seq);
+        });
+
+        // 14. Stage Test 4 (64-element Nested-Loop 4-Round XORShift32 + Golden-Ratio Hash) in DDR
+        session(Space::Ddr, "test4_stage_ddr", [&](Guard& g) {
+            g.checkedWrite32(ddr_base + 0x320u, 0x60000B00u); // IN_ptr
+            g.checkedWrite32(ddr_base + 0x324u, 0x60000D00u); // OUT_ptr
+            g.checkedWrite32(ddr_base + 0x328u, 4u);          // ROUNDS = 4
+            g.checkedWrite32(ddr_base + 0x32Cu, xorshift_golden_const);
+            for (unsigned i = 0; i < 64; ++i) {
+                g.checkedWrite32(ddr_base + 0xB00u + i * 4u, 0x13572468u + i * 0x10001u);
+                g.checkedWrite32(ddr_base + 0xD00u + i * 4u, 0xbeef0000u | i);
+            }
+        });
+
+        // 15. Test 4: Load 26-word Nested-Loop XORShift32/Hash kernel (188 retired/CU, 752 total)
+        session(Space::Control, "test4_execute", [&](Guard& g) {
+            discover4Cu(g, r, 0u, 0u, seq);
+            r.phase = "test4_load";
+            loadProgram(g, xorshift_hash_64_program);
+            r.phase = "test4_autoseed";
+            g.write32(control_base + 0x50, 0u);
+            if (g.read32(control_base + 0x50) != 0u)
+                throw Stop{"autoseed_not_finished"};
+            r.phase = "test4_start";
+            g.checkedWrite32(control_base + 0x24, 0u);
+            g.checkedWrite32(control_base + 0x28, 0u);
+            g.checkedWrite32(control_base + 0x2c, 0x000fffffu);
+            g.checkedWrite32(control_base + 0x10, 1u);
+            r.gpu_may_be_running = true;
+            issueCommand(g, nextSeq(), MODULAR_CSR_CMD_START);
+            r.phase = "test4_wait";
+            waitCompletion(g, poll_budget, r.test4_xorshift_hash_64);
+            r.gpu_may_be_running = false;
+            r.phase = "test4_snapshot";
+            const auto snap_seq = nextSeq();
+            issueCommand(g, snap_seq, MODULAR_CSR_CMD_SNAPSHOT);
+            r.test4_xorshift_hash_64.snapshot_sequence = static_cast<std::uint16_t>(g.read32(control_base + 0x38));
+            r.test4_xorshift_hash_64.total_retired =
+                std::uint64_t(g.read32(control_base + 0x30)) |
+                (std::uint64_t(g.read32(control_base + 0x34)) << 32);
+            if (r.test4_xorshift_hash_64.snapshot_sequence != snap_seq ||
+                r.test4_xorshift_hash_64.total_retired != 752u) {
+                throw Stop{"test4_snapshot_mismatch"};
+            }
+            for (unsigned cu = 0; cu < 4; ++cu) {
+                r.test4_xorshift_hash_64.cu_status[cu]  = g.read32(control_base + 0x60 + cu * 4u);
+                r.test4_xorshift_hash_64.cu_retired[cu] = g.read32(control_base + 0x70 + cu * 4u);
+                if (r.test4_xorshift_hash_64.cu_retired[cu] != 188u)
+                    throw Stop{"test4_cu_retired_mismatch"};
+            }
+        });
+
+        // 16. Verify Test 4 DDR output OUT[0..63] at 0x60000D00..0x60000DFC
+        session(Space::Ddr, "test4_verify_ddr", [&](Guard& g) {
+            for (unsigned i = 0; i < 64; ++i) {
+                const auto val = g.read32(ddr_base + 0xD00u + i * 4u);
+                if (i < 16) r.test4_xorshift_hash_64.actual[i] = val;
+                if (val != computeXorShiftHash(0x13572468u + i * 0x10001u, 4u))
+                    throw Stop{"test4_ddr_mismatch"};
+            }
+            r.test4_xorshift_hash_64.ok = true;
+        });
+
+        // 17. Final soft-reset so engine returns to clean idle state
         session(Space::Control, "final_reset", [&](Guard& g) {
             discover4Cu(g, r, expected_done_status, 9u, seq);
             issueCommand(g, nextSeq(), MODULAR_CSR_CMD_SOFTRESET);
@@ -420,6 +570,7 @@ std::string json(const Result& r) {
           << ",\"polls\":" << s.polls
           << ",\"snapshot_sequence\":" << s.snapshot_sequence
           << ",\"total_retired\":" << s.total_retired
+          << ",\"verified_words\":" << s.verified_words
           << ",\"cu_retired\":"; array(s.cu_retired);
         o << ",\"cu_status\":"; array(s.cu_status);
         o << ",\"expected\":"; array(s.expected);
@@ -441,6 +592,8 @@ std::string json(const Result& r) {
       << ",\"observed_loader_id\":" << r.observed_loader_id
       << ",\"test1_sentinel\":"; subtest(r.test1_sentinel);
     o << ",\"test2_cuda_vector_add\":"; subtest(r.test2_cuda_vector_add);
+    o << ",\"test3_stencil_64\":"; subtest(r.test3_stencil_64);
+    o << ",\"test4_xorshift_hash_64\":"; subtest(r.test4_xorshift_hash_64);
     o << ",\"sessions\":[";
     for (std::size_t i = 0; i < r.sessions.size(); ++i) {
         if (i) o << ',';

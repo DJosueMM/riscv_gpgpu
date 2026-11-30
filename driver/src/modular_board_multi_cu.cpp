@@ -41,6 +41,8 @@ int main(int argc, char** argv) {
                   "Physical 4-CU (16-thread) Kria KV260 runner:\n"
                   "  1) 16-Thread Parallel Sentinel Store across 4 CUs x 4 lanes (24 retired, DDR 0x500..0x50F)\n"
                   "  2) 16-Thread Compiled CUDA vector_add across 4 CUs x 4 lanes (96 retired, C[0..15] = A[0..15] + B[0..15])\n"
+                  "  3) 16-Thread 64-Element Grid-Stride 1D 3-Tap Stencil across 4 CUs x 4 lanes (220 retired, 268 AXI4 ops)\n"
+                  "  4) 16-Thread 64-Element Nested-Loop 4-Round XORShift32/Hash across 4 CUs x 4 lanes (752 retired)\n"
                   "Borrowed device fds only; no device opens.");
         return 0;
     }

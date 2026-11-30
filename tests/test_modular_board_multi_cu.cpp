@@ -97,8 +97,16 @@ public:
                     hw_.pending |= 1u;
                     const auto words = static_cast<std::uint32_t>(hw_.program.size());
                     for (unsigned cu = 0; cu < 4; ++cu) {
-                        hw_.cu_retired[cu] = words;
                         hw_.cu_status[cu] = 0x10f02u;
+                        if (words == 6u) {
+                            hw_.cu_retired[cu] = 6u;
+                        } else if (words == 24u) {
+                            hw_.cu_retired[cu] = 24u;
+                        } else if (words == 19u) {
+                            hw_.cu_retired[cu] = 55u;
+                        } else if (words == 26u) {
+                            hw_.cu_retired[cu] = 188u;
+                        }
                         for (unsigned lane = 0; lane < 4; ++lane) {
                             const auto tid = hw_.x3[cu][lane];
                             if (words == 6u) {
@@ -111,6 +119,25 @@ public:
                                 if (tid < n) {
                                     hw_.ddr[c_ptr + tid * 4u] =
                                         hw_.ddr[a_ptr + tid * 4u] + hw_.ddr[b_ptr + tid * 4u];
+                                }
+                            } else if (words == 19u) {
+                                const auto in_ptr  = hw_.ddr[modular_multi_cu::ddr_base + 0x310u];
+                                const auto out_ptr = hw_.ddr[modular_multi_cu::ddr_base + 0x314u];
+                                const auto n       = hw_.ddr[modular_multi_cu::ddr_base + 0x318u];
+                                for (std::uint32_t i = tid; i < n; i += 16u) {
+                                    const auto v0 = hw_.ddr[in_ptr + i * 4u];
+                                    const auto v1 = hw_.ddr[in_ptr + (i + 1u) * 4u];
+                                    const auto v2 = hw_.ddr[in_ptr + (i + 2u) * 4u];
+                                    hw_.ddr[out_ptr + i * 4u] = v0 + 2u * v1 + v2;
+                                }
+                            } else if (words == 26u) {
+                                const auto in_ptr  = hw_.ddr[modular_multi_cu::ddr_base + 0x320u];
+                                const auto out_ptr = hw_.ddr[modular_multi_cu::ddr_base + 0x324u];
+                                const auto rounds  = hw_.ddr[modular_multi_cu::ddr_base + 0x328u];
+                                for (std::uint32_t i = tid; i < 64u; i += 16u) {
+                                    const auto v = hw_.ddr[in_ptr + i * 4u];
+                                    hw_.ddr[out_ptr + i * 4u] =
+                                        modular_multi_cu::computeXorShiftHash(v, rounds);
                                 }
                             }
                         }
@@ -192,13 +219,21 @@ int main() {
         assert(std::strcmp(r.phase, "complete") == 0);
         assert(r.test1_sentinel.ok && r.test1_sentinel.total_retired == 24);
         assert(r.test2_cuda_vector_add.ok && r.test2_cuda_vector_add.total_retired == 96);
+        assert(r.test3_stencil_64.ok && r.test3_stencil_64.total_retired == 220 &&
+               r.test3_stencil_64.verified_words == 64);
+        assert(r.test4_xorshift_hash_64.ok && r.test4_xorshift_hash_64.total_retired == 752 &&
+               r.test4_xorshift_hash_64.verified_words == 64);
         for (unsigned tid = 0; tid < 16; ++tid) {
             assert(r.test1_sentinel.actual[tid] == 0x500u + tid);
             assert(r.test2_cuda_vector_add.actual[tid] == 3000u + tid * 10u);
+            assert(r.test3_stencil_64.actual[tid] == r.test3_stencil_64.expected[tid]);
+            assert(r.test4_xorshift_hash_64.actual[tid] == r.test4_xorshift_hash_64.expected[tid]);
         }
         const auto out = modular_multi_cu::json(r);
         assert(out.find("\"result\":\"PASS\"") != std::string::npos);
         assert(out.find("\"architecture\":\"4_CU_4_LANE_16_THREADS\"") != std::string::npos);
+        assert(out.find("\"test3_stencil_64\":") != std::string::npos);
+        assert(out.find("\"test4_xorshift_hash_64\":") != std::string::npos);
     }
     std::puts("MODULAR_BOARD_MULTI_CU_MOCK_PASS");
     return 0;
