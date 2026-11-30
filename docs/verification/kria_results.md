@@ -41,6 +41,18 @@ Verified end-to-end on the exact 4-CU RTL (`modular_multi_kv260_wrapper` + `modu
 | **Test 4** | `xorshift_hash_64` | 16-Thread 64-Element Nested-Loop 4-Round XORShift32 + Golden-Ratio Stream Cipher/Hash (`x ^= x<<13; x ^= x>>17; x ^= x<<5; x += 0x9E3779B9`, outer grid-stride loop $\times$ inner 4-round loop) | `188` | `752` | `80` loads + `64` stores (`144` ops) | `3,301,502` cycles / `3,050` ticks | **PASS** |
 | **Total** | **4 Kernels** | **Full 4-CU 16-Thread Suite** | **`273` / CU** | **`1,092` warp instructions (`4,368` lane ops)** | **`464` AR/R + `160` AW/W/B = `624` AXI4 transactions** | **`3,301,502` cycles / `3,050` ticks** | **PASS** |
 
+### Physical Kria KV260 Execution of All 4 Kernels (`kria-84`, 2 Consecutive Runs) — PASS
+
+- Board: `ubuntu@kria-84` (`192.168.0.84`, `ZynqMP KV260 revB`, `Linux kria-84 5.15.0-1027-xilinx-zynqmp #31-Ubuntu SMP aarch64`)
+- Runner SHA-256 (`modular_board_multi_cu_aarch64`): `05aa357e96b977a74713a0bf80056e8a76281f5db9c99b6c9847780f25e43707`
+- Captured Physical Artifact: [docs/verification/modular_multi_4cu_4kernels_kria_2026-11-30.json](modular_multi_4cu_4kernels_kria_2026-11-30.json)
+- Physical Results across **17 supervised sessions per run** (verified over **2 consecutive back-to-back runs** without reloading the bitstream, `snapshot_sequence = 2, 5, 8, 11` on Run 1 and `14, 17, 20, 23` on Run 2):
+  - **Test 1 (`sentinel_16t`)**: `ok=true`, `polls=6`, `total_retired=24`, `cu_retired=[6,6,6,6]`, `cu_status=[2,2,2,2]`, `verified_words=16` (`1280..1295`).
+  - **Test 2 (`cuda_vector_add_16t`)**: `ok=true`, `polls=24`, `total_retired=96`, `cu_retired=[24,24,24,24]`, `cu_status=[2,2,2,2]`, `verified_words=16` (`3000..3150`).
+  - **Test 3 (`stencil_3tap_64`)**: `ok=true`, `polls=56`, `total_retired=220`, `cu_retired=[55,55,55,55]`, `cu_status=[2,2,2,2]`, `verified_words=64` (all 64 stencil elements verified in physical DDR at `0x60000900..0x600009FC`, first 16: `[424, 448, 468, 484, ..., 724]`).
+  - **Test 4 (`xorshift_hash_64`)**: `ok=true`, `polls=112`, `total_retired=752`, `cu_retired=[188,188,188,188]`, `cu_status=[2,2,2,2]`, `verified_words=64` (all 64 4-round XORShift32 + Golden-Ratio cipher/hash elements verified in physical DDR at `0x60000D00..0x60000DFC`, first 16: `[3535818631, 3473320581, 3608568446, 1976460794, ..., 3965236999]`).
+  - **`final_reset`**: `SOFTRESET` returns all 4 CUs to clean idle (`status=0`, `pending=0`), allowing immediate back-to-back re-execution (`RUN2_EXIT_CODE = 0`).
+
 ---
 
 ## Historical Legacy Deployment Report — 2026-09-06
