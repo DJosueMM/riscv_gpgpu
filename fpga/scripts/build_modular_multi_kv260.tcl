@@ -191,7 +191,7 @@ proc build_modular_multi {} {
         -config {apply_board_preset "0"} [get_bd_cells ps]
     set_property -dict [list CONFIG.PSU__USE__M_AXI_GP0 {1} \
         CONFIG.PSU__USE__M_AXI_GP2 {0} CONFIG.PSU__USE__S_AXI_GP0 {1} \
-        CONFIG.PSU__MAXIGP0__DATA_WIDTH {32} \
+        CONFIG.PSU__MAXIGP0__DATA_WIDTH {128} \
         CONFIG.PSU__SAXIGP0__DATA_WIDTH {128} \
         CONFIG.PSU__USE__IRQ0 {1}] [get_bd_cells ps]
     create_bd_cell -type module -reference modular_multi_kv260_wrapper accelerator
@@ -258,11 +258,11 @@ proc build_modular_multi {} {
     assign_bd_address -offset 0x00000000 -range 2G -target_address_space $space $ddr
     save_bd_design
     validate_bd_design
-    foreach {port width} {M_AXI_HPM0_FPD 32 S_AXI_HPC0_FPD 128} {
+    foreach {port width} {M_AXI_HPM0_FPD 128 S_AXI_HPC0_FPD 128} {
         set actual [get_property CONFIG.DATA_WIDTH [get_bd_intf_pins ps/$port]]
         if {$actual != $width} { error "PS $port width $actual does not match boot contract $width" }
     }
-    dict set summary ps_hpm0_data_width 32
+    dict set summary ps_hpm0_data_width 128
     dict set summary ps_hpc0_data_width 128
     set frequency [get_property CONFIG.FREQ_HZ [get_bd_pins accelerator/aclk]]
     if {$frequency != 99998999} { error "Unexpected accelerator clock: $frequency" }

@@ -89,8 +89,8 @@ DATAFLOW graph is deadlock-free. No board rebuild before the relevant I gate.
 | HLS-050 [x] | One-core connected RTL system | 017,029,033,045 | Host-loaded compiled four-lane sentinel PASS via generic and KV260 shells + physical board |
 | HLS-051 [x] | N-core system and resource/hierarchy audit | 050 | SMK-SYSTEM-N C/R/I PASS: 4-CU (16-thread) native, HLS csim/csynth/cosim (191.55 MHz), XSim RTL (sentinel + CUDA vector_add) |
 | HLS-052 [x] | Reproducible HLS export and interface manifest | 050–051 | Source/RTL SHA-256 snapshot + exact 36-port (1-CU) and 4-CU export checks PASS |
-| HLS-053 [x] | Vivado timing/resource/CDC validation | 052 | 1-CU and 4-CU KV260 routed timing/DRC PASS (4-CU: WNS +3.343 ns, WHS +0.010 ns, 0 DRC errors, 13.52% LUT, 8.60% FF, 19.44% BRAM) |
-| HLS-054 [~] | One-core Kria then multi-core board validation | 053 | SMK-BOARD H: 1-CU physical Kria PASS (sentinel, relaunch, 7-mask sweep); 4-CU routed design ready for physical Kria run |
+| HLS-053 [x] | Vivado timing/resource/CDC validation | 052 | 1-CU and 4-CU KV260 routed timing/DRC PASS (4-CU: WNS +2.413 ns, WHS +0.010 ns, 0 DRC errors, 13.61% LUT, 8.69% FF, 19.44% BRAM) |
+| HLS-054 [x] | One-core Kria then multi-core board validation | 053 | SMK-BOARD H PASS: 1-CU physical Kria PASS + 4-CU (16-thread) physical Kria PASS (16-thread sentinel + 16-thread CUDA vector_add) |
 | HLS-055 [ ] | Performance baseline and tuning tasks | 054 | Measured IPC definitions, stalls/cache/latency; optimize only from evidence |
 | HLS-056 [ ] | Reproducibility/traceability and legacy migration | 054–055 | Source/schema/ELF/bitstream hashes, test matrix, driver compatibility and rollback |
 
@@ -368,13 +368,24 @@ DATAFLOW graph is deadlock-free. No board rebuild before the relevant I gate.
 - [4-CU KV260 Vivado synthesis, implementation & bitstream package](../../fpga/scripts/build_modular_multi_kv260.tcl):
    `MODULAR_MULTI_KV260_IMPLEMENT_PASS` and `MODULAR_MULTI_KV260_PASS_PACKAGED`
    ([package_modular_multi_kv260.tcl](../../fpga/scripts/package_modular_multi_kv260.tcl))
-   with explicit PS HPM0 32-bit / HPC0 128-bit contract, control boundary
-   simulation (`PASS_13_READS_7_WRITES_REAL_4CU_HLS`), full synthesis,
+   with explicit PS HPM0 128-bit / HPC0 128-bit contract (matching the Kria KV260's
+   measured `FPD_SLCR_AFI_FS = 0x00000A00` and `AFIFM0_RDCTRL/WRCTRL = 0x000003B0`),
+   control boundary simulation (`PASS_13_READS_7_WRITES_REAL_4CU_HLS`), full synthesis,
    `route_design` and `write_bitstream`/`bootgen` at 100 MHz (`xck26-sfvc784-2LV-c`):
-   **WNS +3.343 ns**, **WHS +0.010 ns**, **33,489 / 33,489 nets fully routed**,
-   **0 routing errors**, **0 DRC errors/findings**, **15,839 CLB LUTs (13.52%)**,
-   **20,138 CLB FFs (8.60%)**, **28 RAMB36 (19.44%)**, **0 DSPs**.
-   Generated `modular_multi_kv260.bit.bin` (`ebe62ab1362bd7146641bf58dbee306aa5c2b1bb293c54b935a48b98aa5a90f0`)
-   and static AArch64 4-CU runner `modular_board_multi_cu_aarch64` (`768fd0300d6b033952766762b6582c1b7fe6e93af7cb24454eac846ffcc33558`),
+   **WNS +2.413 ns**, **WHS +0.010 ns**, **33,857 / 33,857 nets fully routed**,
+   **0 routing errors**, **0 DRC errors/findings**, **15,942 CLB LUTs (13.61%)**,
+   **20,344 CLB FFs (8.69%)**, **28 RAMB36 (19.44%)**, **0 DSPs**.
+   Generated `modular_multi_kv260.bit.bin` (`2cef8b5870caccaaad27a59c1bb9f6f24386350c3d566fa3bab224dd15a905aa`)
+   and static AArch64 4-CU runner `modular_board_multi_cu_aarch64` (`1a4cdbd4e2fe4c9d9ce6a6f715613f0e1b295f0246fddfdf855cc3f5b52b5efb`),
    staged and SHA-256 verified on the Kria KV260 under `/home/ubuntu/modular_predeploy/2026-11-30-multi4cu`
-   (native CTest **21/21 PASS** + on-board AArch64 mock self-test `MODULAR_BOARD_MULTI_CU_MOCK_PASS`).
+   (native CTest **18/18 modular suites PASS** + on-board AArch64 mock self-test `MODULAR_BOARD_MULTI_CU_MOCK_PASS`).
+- **Physical 4-CU (16-thread) Kria KV260 execution PASS, 2026-11-30**:
+   Loaded `modular_multi_kv260.bit.bin` via `fpgautil -b ... -f Full` (135 ms)
+   and executed `modular_board_multi_cu_aarch64` over `/dev/uio4` (`0xa0000000`)
+   and `/dev/mem` (`0x60000000`, `O_RDWR | O_SYNC`).
+   [Captured physical evidence](../verification/modular_multi_4cu_kria_2026-11-30.json)
+   confirms `"result":"PASS"`:
+   - **4-CU Discovery**: `ID=0x4D435301`, `VERSION=0x00010004`, `CAPS=0x0004000F`, `LOADER_ID=0x4C445231`.
+   - **Test 1 (`sentinel_16t`) PASS**: 16 threads across 4 CUs $\times$ 4 lanes seeded via `CFG_CU`/`CFG_LANE`/`CFG_REG`/`CFG_DATA`, completed in 4 polls (`status=0x0F06`, `pending=1`), `total_retired=24` (`cu_retired=[6,6,6,6]`, `cu_status=[2,2,2,2]`), and all 16 DDR output words verified (`[1280..1295] = 0x500..0x50F`).
+   - **Test 2 (`cuda_vector_add_16t`) PASS**: Idle `SOFTRESET`, 24-word compiled Clang CUDA `vector_add` kernel loaded and seeded via `CFG_AUTOSEED` (`0x50`), completed in 18 polls (`status=0x0F06`, `pending=1`), `total_retired=96` (`cu_retired=[24,24,24,24]`, `cu_status=[2,2,2,2]`), and all 16 DDR output elements verified (`C[0..15] = A[0..15] + B[0..15] = [3000, 3010, ..., 3150]`).
+   - Zero transport errors, zero uncertainty, and zero outstanding work across all 8 supervised sessions.

@@ -1,5 +1,38 @@
 # Kria Deployment Report
 
+## 4-CU (16-Thread) Modular GPGPU Physical Qualification — 2026-11-30
+
+- Date: 2026-11-30 15:35 UTC
+- Architecture: **4 RISC-V Compute Units $\times$ 4 SIMD Lanes = 16 Parallel Threads** (`modular_multi_system_wrapper`)
+- Board: `ubuntu@kria` (`ZynqMP KV260 revB`)
+- Kernel: `Linux kria 5.15.0-1027-xilinx-zynqmp #31-Ubuntu SMP Wed Feb 21 04:33:09 UTC 2024 aarch64`
+- PS/PL Bus Contract: `M_AXI_HPM0_FPD = 128-bit` (`FPD_SLCR_AFI_FS @ 0xfd615000 = 0x00000A00`), `S_AXI_HPC0_FPD = 128-bit` (`AFIFM0_RDCTRL/WRCTRL @ 0xfd360000/0xfd360014 = 0x000003B0`)
+- Bitstream: `modular_multi_kv260.bit.bin`
+- Bitstream SHA-256: `2cef8b5870caccaaad27a59c1bb9f6f24386350c3d566fa3bab224dd15a905aa`
+- Vivado Implementation Summary (`xck26-sfvc784-2LV-c`, 100 MHz):
+  - `WNS = +2.413 ns`, `WHS = +0.010 ns`, `33,857 / 33,857` nets routed, `0` routing errors, `0` DRC errors
+  - Utilization: `15,942` CLB LUTs (`13.61%`), `20,344` CLB Registers (`8.69%`), `28` RAMB36 (`19.44%`), `0` DSPs
+- Runner: `modular_board_multi_cu_aarch64` (`--control-fd 3 --ddr-fd 4 --timeout-ms 1000 --poll-budget 2048` over `/dev/uio4` and `/dev/mem` with `O_RDWR | O_SYNC`)
+- Captured JSON Artifact: [docs/verification/modular_multi_4cu_kria_2026-11-30.json](modular_multi_4cu_kria_2026-11-30.json)
+- Result: **PASS (Both 16-Thread Sentinel and 16-Thread Compiled CUDA `vector_add`)**
+
+### Physical Execution Output
+
+```
+Time taken to load BIN is 135.000000 Milli Seconds
+BIN FILE loaded through FPGA manager successfully
+0xa0000000: 0x4D435301
+0xa0000004: 0x00010004
+0xa0000008: 0x0004000F
+0xa0000100: 0x4C445231
+EXIT_CODE= 0
+{"result":"PASS","architecture":"4_CU_4_LANE_16_THREADS","phase":"complete","error":"none","gpu_may_be_running":false,"uncertain":false,"may_have_outstanding":false,"last_address":1610614332,"transport_error":0,"observed_id":1296257793,"observed_version":65540,"observed_caps":262159,"observed_loader_id":1279545905,"test1_sentinel":{"name":"sentinel_16t","ok":true,"status":3846,"pending":1,"polls":4,"snapshot_sequence":2,"total_retired":24,"cu_retired":[6,6,6,6],"cu_status":[2,2,2,2],"expected":[1280,1281,1282,1283,1284,1285,1286,1287,1288,1289,1290,1291,1292,1293,1294,1295],"actual":[1280,1281,1282,1283,1284,1285,1286,1287,1288,1289,1290,1291,1292,1293,1294,1295]},"test2_cuda_vector_add":{"name":"cuda_vector_add_16t","ok":true,"status":3846,"pending":1,"polls":18,"snapshot_sequence":5,"total_retired":96,"cu_retired":[24,24,24,24],"cu_status":[2,2,2,2],"expected":[3000,3010,3020,3030,3040,3050,3060,3070,3080,3090,3100,3110,3120,3130,3140,3150],"actual":[3000,3010,3020,3030,3040,3050,3060,3070,3080,3090,3100,3110,3120,3130,3140,3150]},"sessions":[{"phase":"test1_discovery","worker_pid":2039896,"uncertain":false,"may_have_outstanding":false,"reads":8,"writes":0},{"phase":"test1_poison","worker_pid":2039897,"uncertain":false,"may_have_outstanding":false,"reads":16,"writes":16},{"phase":"test1_execute","worker_pid":2039899,"uncertain":false,"may_have_outstanding":false,"reads":95,"writes":68},{"phase":"test1_verify_ddr","worker_pid":2039901,"uncertain":false,"may_have_outstanding":false,"reads":16,"writes":0},{"phase":"test2_reset","worker_pid":2039903,"uncertain":false,"may_have_outstanding":false,"reads":17,"writes":1},{"phase":"test2_stage_ddr","worker_pid":2039904,"uncertain":false,"may_have_outstanding":false,"reads":52,"writes":52},{"phase":"test2_execute","worker_pid":2039905,"uncertain":false,"may_have_outstanding":false,"reads":134,"writes":83},{"phase":"test2_verify_ddr","worker_pid":2039906,"uncertain":false,"may_have_outstanding":false,"reads":16,"writes":0}]}
+```
+
+---
+
+## Historical Legacy Deployment Report — 2026-09-06
+
 - Date: 2026-09-06 21:29 UTC
 - Source commit: `fc2703867056e2d06cff69bef3dc0feeb5f00b22`
 - Source tree: DIRTY
@@ -22,8 +55,10 @@
 
 ```
 Time taken to load BIN is 136.000000 Milli Seconds
-BIN FILE loaded through FPGA manager successfully
-KRIA_FIRST_KERNEL region=ddr physical_base=0x60000000 result_offset=0x00010000
+
+BIN FILE loaded through FPGA manager successfully
+
+KRIA_FIRST_KERNEL region=ddr physical_base=0x60000000 result_offset=0x00010000
 mapped scheduler-control [0xa0000000,0xa0001000)
 mapped scheduler-pointers [0xa0010000,0xa0011000)
 mapped memory-control [0xa0020000,0xa0021000)

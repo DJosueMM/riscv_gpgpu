@@ -87,6 +87,10 @@ public:
             case 0x14: {
                 const auto seq = value >> 16;
                 const auto op = value & 0xffu;
+                if (seq == 0u || seq == (hw_.ack >> 16)) {
+                    hw_.pending |= 4u;
+                    return 2; // SLVERR just like RTL modular_multi_core_adapter.v
+                }
                 hw_.ack = seq << 16;
                 if (op == 1u) { // START
                     hw_.status = modular_multi_cu::expected_done_status;
@@ -178,22 +182,24 @@ int main() {
         assert(o.control_fd == 3 && o.ddr_fd == 4 && o.timeout_ms == 500 && o.poll_budget == 10000);
     }
 
-    // 2. Test full 4-CU (16-thread) sentinel + CUDA vector_add flow
+    // 2. Test full 4-CU (16-thread) sentinel + CUDA vector_add flow across two consecutive runs
     MockHardware hw;
-    const auto r = modular_multi_cu::run(1000, [&](Space s) {
-        return std::make_unique<MockSession>(hw, s);
-    });
-    assert(r.ok);
-    assert(std::strcmp(r.phase, "complete") == 0);
-    assert(r.test1_sentinel.ok && r.test1_sentinel.total_retired == 24);
-    assert(r.test2_cuda_vector_add.ok && r.test2_cuda_vector_add.total_retired == 96);
-    for (unsigned tid = 0; tid < 16; ++tid) {
-        assert(r.test1_sentinel.actual[tid] == 0x500u + tid);
-        assert(r.test2_cuda_vector_add.actual[tid] == 3000u + tid * 10u);
+    for (int run_idx = 0; run_idx < 2; ++run_idx) {
+        const auto r = modular_multi_cu::run(1000, [&](Space s) {
+            return std::make_unique<MockSession>(hw, s);
+        });
+        assert(r.ok);
+        assert(std::strcmp(r.phase, "complete") == 0);
+        assert(r.test1_sentinel.ok && r.test1_sentinel.total_retired == 24);
+        assert(r.test2_cuda_vector_add.ok && r.test2_cuda_vector_add.total_retired == 96);
+        for (unsigned tid = 0; tid < 16; ++tid) {
+            assert(r.test1_sentinel.actual[tid] == 0x500u + tid);
+            assert(r.test2_cuda_vector_add.actual[tid] == 3000u + tid * 10u);
+        }
+        const auto out = modular_multi_cu::json(r);
+        assert(out.find("\"result\":\"PASS\"") != std::string::npos);
+        assert(out.find("\"architecture\":\"4_CU_4_LANE_16_THREADS\"") != std::string::npos);
     }
-    const auto out = modular_multi_cu::json(r);
-    assert(out.find("\"result\":\"PASS\"") != std::string::npos);
-    assert(out.find("\"architecture\":\"4_CU_4_LANE_16_THREADS\"") != std::string::npos);
     std::puts("MODULAR_BOARD_MULTI_CU_MOCK_PASS");
     return 0;
 }

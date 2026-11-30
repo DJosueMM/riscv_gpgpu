@@ -229,9 +229,35 @@ Result run(std::uint32_t poll_budget, const modular_sentinel::Factory& factory) 
             r.test2_cuda_vector_add.expected[tid] = 3000u + tid * 10u;
         }
 
-        // 1. Initial discovery (verify 4-CU identity, fresh idle state)
+        std::uint16_t seq = 0u;
+        auto nextSeq = [&]() -> std::uint16_t {
+            seq = static_cast<std::uint16_t>(seq + 1u);
+            if (seq == 0u) seq = 1u;
+            return seq;
+        };
+
+        // 1. Initial discovery and soft-reset if needed to reach clean idle state
         session(Space::Control, "test1_discovery", [&](Guard& g) {
-            discover4Cu(g, r, 0u, 0u, 0u);
+            r.observed_id        = g.read32(control_base + 0x00);
+            r.observed_version   = g.read32(control_base + 0x04);
+            r.observed_caps      = g.read32(control_base + 0x08);
+            r.observed_loader_id = g.read32(control_base + 0x100);
+            if (r.observed_id != expected_id ||
+                r.observed_version != expected_version_4cu ||
+                r.observed_caps != expected_caps_4cu ||
+                r.observed_loader_id != expected_loader_id) {
+                throw Stop{"identity_mismatch_4cu"};
+            }
+            const auto status  = g.read32(control_base + 0x0c);
+            const auto pending = g.read32(control_base + 0x20);
+            const auto ack     = g.read32(control_base + 0x18);
+            const auto loader  = g.read32(control_base + 0x104);
+            if ((status & 1u) != 0 || (loader & 2u) != 0) throw Stop{"engine_busy"};
+            seq = static_cast<std::uint16_t>(ack >> 16);
+            if (status != 0u || pending != 0u) {
+                issueCommand(g, nextSeq(), MODULAR_CSR_CMD_SOFTRESET);
+            }
+            discover4Cu(g, r, 0u, 0u, seq);
         });
 
         // 2. Poison DDR words 0..15 for Test 1
@@ -244,7 +270,7 @@ Result run(std::uint32_t poll_budget, const modular_sentinel::Factory& factory) 
 
         // 3. Test 1: Load 16-thread sentinel, seed x3 across 4 CUs x 4 lanes, launch, wait, verify CUs
         session(Space::Control, "test1_execute", [&](Guard& g) {
-            discover4Cu(g, r, 0u, 0u, 0u);
+            discover4Cu(g, r, 0u, 0u, seq);
             r.phase = "test1_load";
             loadProgram(g, sentinel_16t_program);
             r.phase = "test1_seed";
@@ -262,17 +288,18 @@ Result run(std::uint32_t poll_budget, const modular_sentinel::Factory& factory) 
             g.checkedWrite32(control_base + 0x2c, 15u);
             g.checkedWrite32(control_base + 0x10, 1u);
             r.gpu_may_be_running = true;
-            issueCommand(g, 1u, MODULAR_CSR_CMD_START);
+            issueCommand(g, nextSeq(), MODULAR_CSR_CMD_START);
             r.phase = "test1_wait";
             waitCompletion(g, poll_budget, r.test1_sentinel);
             r.gpu_may_be_running = false;
             r.phase = "test1_snapshot";
-            issueCommand(g, 2u, MODULAR_CSR_CMD_SNAPSHOT);
+            const auto snap_seq = nextSeq();
+            issueCommand(g, snap_seq, MODULAR_CSR_CMD_SNAPSHOT);
             r.test1_sentinel.snapshot_sequence = static_cast<std::uint16_t>(g.read32(control_base + 0x38));
             r.test1_sentinel.total_retired =
                 std::uint64_t(g.read32(control_base + 0x30)) |
                 (std::uint64_t(g.read32(control_base + 0x34)) << 32);
-            if (r.test1_sentinel.snapshot_sequence != 2u || r.test1_sentinel.total_retired != 24u)
+            if (r.test1_sentinel.snapshot_sequence != snap_seq || r.test1_sentinel.total_retired != 24u)
                 throw Stop{"test1_snapshot_mismatch"};
             for (unsigned cu = 0; cu < 4; ++cu) {
                 r.test1_sentinel.cu_status[cu]  = g.read32(control_base + 0x60 + cu * 4u);
@@ -294,9 +321,9 @@ Result run(std::uint32_t poll_budget, const modular_sentinel::Factory& factory) 
 
         // 5. Soft-reset before Test 2
         session(Space::Control, "test2_reset", [&](Guard& g) {
-            discover4Cu(g, r, expected_done_status, 9u, 2u);
-            issueCommand(g, 3u, MODULAR_CSR_CMD_SOFTRESET);
-            discover4Cu(g, r, 0u, 0u, 3u);
+            discover4Cu(g, r, expected_done_status, 9u, seq);
+            issueCommand(g, nextSeq(), MODULAR_CSR_CMD_SOFTRESET);
+            discover4Cu(g, r, 0u, 0u, seq);
         });
 
         // 6. Stage CUDA vector_add parameter block (0x60000300) and A/B/C arrays in DDR
@@ -314,7 +341,7 @@ Result run(std::uint32_t poll_budget, const modular_sentinel::Factory& factory) 
 
         // 7. Test 2: Load 24-word compiled CUDA vector_add, CFG_AUTOSEED, launch 16 threads, wait, verify CUs
         session(Space::Control, "test2_execute", [&](Guard& g) {
-            discover4Cu(g, r, 0u, 0u, 3u);
+            discover4Cu(g, r, 0u, 0u, seq);
             r.phase = "test2_load";
             loadProgram(g, cuda_vector_add_16t_program);
             r.phase = "test2_autoseed";
@@ -327,17 +354,18 @@ Result run(std::uint32_t poll_budget, const modular_sentinel::Factory& factory) 
             g.checkedWrite32(control_base + 0x2c, 0x000fffffu); // cu_mask=0xF, lane_masks=0xFFFF
             g.checkedWrite32(control_base + 0x10, 1u);
             r.gpu_may_be_running = true;
-            issueCommand(g, 4u, MODULAR_CSR_CMD_START);
+            issueCommand(g, nextSeq(), MODULAR_CSR_CMD_START);
             r.phase = "test2_wait";
             waitCompletion(g, poll_budget, r.test2_cuda_vector_add);
             r.gpu_may_be_running = false;
             r.phase = "test2_snapshot";
-            issueCommand(g, 5u, MODULAR_CSR_CMD_SNAPSHOT);
+            const auto snap_seq = nextSeq();
+            issueCommand(g, snap_seq, MODULAR_CSR_CMD_SNAPSHOT);
             r.test2_cuda_vector_add.snapshot_sequence = static_cast<std::uint16_t>(g.read32(control_base + 0x38));
             r.test2_cuda_vector_add.total_retired =
                 std::uint64_t(g.read32(control_base + 0x30)) |
                 (std::uint64_t(g.read32(control_base + 0x34)) << 32);
-            if (r.test2_cuda_vector_add.snapshot_sequence != 5u ||
+            if (r.test2_cuda_vector_add.snapshot_sequence != snap_seq ||
                 r.test2_cuda_vector_add.total_retired != 96u) {
                 throw Stop{"test2_snapshot_mismatch"};
             }
@@ -357,6 +385,13 @@ Result run(std::uint32_t poll_budget, const modular_sentinel::Factory& factory) 
                     throw Stop{"test2_ddr_mismatch"};
             }
             r.test2_cuda_vector_add.ok = true;
+        });
+
+        // 9. Final soft-reset so engine returns to clean idle state
+        session(Space::Control, "final_reset", [&](Guard& g) {
+            discover4Cu(g, r, expected_done_status, 9u, seq);
+            issueCommand(g, nextSeq(), MODULAR_CSR_CMD_SOFTRESET);
+            discover4Cu(g, r, 0u, 0u, seq);
         });
 
         r.ok = true;
