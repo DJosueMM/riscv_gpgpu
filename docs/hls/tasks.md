@@ -365,10 +365,16 @@ DATAFLOW graph is deadlock-free. No board rebuild before the relevant I gate.
    Test 2 (real Clang CUDA `vector_add.cu` -> PTX32 -> RV32I kernel executing
    across 4 CUs x 4 lanes = 16 parallel threads via `CFG_AUTOSEED`, 96 retired
    instructions, verifying all 16 DDR output elements `C[0..15] = A[0..15] + B[0..15]`).
-- [4-CU KV260 Vivado synthesis & implementation](../../fpga/scripts/build_modular_multi_kv260.tcl):
-   `MODULAR_MULTI_KV260_IMPLEMENT_PASS` with explicit PS HPM0 32-bit / HPC0
-   128-bit contract, control boundary simulation (`PASS_13_READS_7_WRITES_REAL_4CU_HLS`),
-   full synthesis and `route_design` at 100 MHz (`xck26-sfvc784-2LV-c`):
+- [4-CU KV260 Vivado synthesis, implementation & bitstream package](../../fpga/scripts/build_modular_multi_kv260.tcl):
+   `MODULAR_MULTI_KV260_IMPLEMENT_PASS` and `MODULAR_MULTI_KV260_PASS_PACKAGED`
+   ([package_modular_multi_kv260.tcl](../../fpga/scripts/package_modular_multi_kv260.tcl))
+   with explicit PS HPM0 32-bit / HPC0 128-bit contract, control boundary
+   simulation (`PASS_13_READS_7_WRITES_REAL_4CU_HLS`), full synthesis,
+   `route_design` and `write_bitstream`/`bootgen` at 100 MHz (`xck26-sfvc784-2LV-c`):
    **WNS +3.343 ns**, **WHS +0.010 ns**, **33,489 / 33,489 nets fully routed**,
    **0 routing errors**, **0 DRC errors/findings**, **15,839 CLB LUTs (13.52%)**,
    **20,138 CLB FFs (8.60%)**, **28 RAMB36 (19.44%)**, **0 DSPs**.
+   Generated `modular_multi_kv260.bit.bin` (`ebe62ab1362bd7146641bf58dbee306aa5c2b1bb293c54b935a48b98aa5a90f0`)
+   and static AArch64 4-CU runner `modular_board_multi_cu_aarch64` (`768fd0300d6b033952766762b6582c1b7fe6e93af7cb24454eac846ffcc33558`),
+   staged and SHA-256 verified on the Kria KV260 under `/home/ubuntu/modular_predeploy/2026-11-30-multi4cu`
+   (native CTest **21/21 PASS** + on-board AArch64 mock self-test `MODULAR_BOARD_MULTI_CU_MOCK_PASS`).

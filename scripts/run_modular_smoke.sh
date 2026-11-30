@@ -75,10 +75,11 @@ if [[ "$MODE" != --rtl ]]; then
         modular_csr_probe \
         modular_board_sentinel test_modular_board_sentinel \
         modular_board_relaunch test_modular_board_relaunch \
+        modular_board_multi_cu test_modular_board_multi_cu \
         test_mem_arbiter test_cu_dispatch_unit test_barrier_arbiter \
         > build/modular_smoke/logs/build.log 2>&1
     ctest --test-dir build-hls-csim --output-on-failure --timeout 120 \
-        -R '^(modular_(stage|arbiter|lsu|core|csr|router|system|multi_core)_smoke|modular_board_(sentinel|relaunch)_tests|modular_csr_probe_tests|modular_linux_transport_tests|modular_runtime_(tests|system_(local|ddr)|artifact_(local|ddr)_check)|mem_arbiter_tests|cu_dispatch_unit_tests|barrier_arbiter_tests)$' \
+        -R '^(modular_(stage|arbiter|lsu|core|csr|router|system|multi_core)_smoke|modular_board_(sentinel|relaunch|multi_cu)_tests|modular_csr_probe_tests|modular_linux_transport_tests|modular_runtime_(tests|system_(local|ddr)|artifact_(local|ddr)_check)|mem_arbiter_tests|cu_dispatch_unit_tests|barrier_arbiter_tests)$' \
         | tee build/modular_smoke/logs/native.log
 fi
 if [[ "$MODE" != --native ]]; then

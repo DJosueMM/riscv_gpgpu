@@ -22,7 +22,17 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_executable(modular_board_relaunch modular_board_relaunch.cpp)
     target_link_libraries(modular_board_relaunch PRIVATE
         modular_board_relaunch_lib modular_linux_transport_lib)
+    add_library(modular_board_multi_cu_lib STATIC modular_board_multi_cu_flow.cpp)
+    target_link_libraries(modular_board_multi_cu_lib PUBLIC modular_board_sentinel_lib)
+    add_executable(modular_board_multi_cu modular_board_multi_cu.cpp)
+    target_link_libraries(modular_board_multi_cu PRIVATE
+        modular_board_multi_cu_lib modular_linux_transport_lib)
     if(BUILD_TESTS)
+        add_executable(test_modular_board_multi_cu ../../tests/test_modular_board_multi_cu.cpp)
+        target_link_libraries(test_modular_board_multi_cu PRIVATE modular_board_multi_cu_lib)
+        add_test(NAME modular_board_multi_cu_tests COMMAND test_modular_board_multi_cu)
+        set_tests_properties(modular_board_multi_cu_tests PROPERTIES
+            TIMEOUT 30 LABELS "modular;runtime;linux")
         add_executable(test_modular_board_relaunch ../../tests/test_modular_board_relaunch.cpp)
         target_link_libraries(test_modular_board_relaunch PRIVATE modular_board_relaunch_lib)
         add_test(NAME modular_board_relaunch_tests COMMAND test_modular_board_relaunch)
